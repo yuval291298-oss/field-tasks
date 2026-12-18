@@ -435,6 +435,8 @@ function startWorkerSubs(){
     renderWorkerView();
   }, e => { if (denied(e)) { W.wid = ''; ls.set('ft-worker', null); } renderWorkerView(); });
 }
+const APP_VER = '18.12-b';
+const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(what + ' timeout'), {code:'timeout'})), ms))]);
 const MODELS = (CFG && CFG.models && CFG.models.length) ? CFG.models : ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
 function startSample(){
   if (!app) return;
@@ -445,9 +447,9 @@ function startSample(){
       for (const m of MODELS) {
         try {
           const model = getGenerativeModel(ai, {model:m, generationConfig:{responseMimeType:'application/json', temperature:0.2}});
-          const r = await model.generateContent(prompt);
+          const r = await withTimeout(model.generateContent(prompt), 25000, m);
           return JSON.parse(r.response.text());
-        } catch(e) { last = e; }
+        } catch(e) { last = e; console.error('Translation failed with', m, e); if (/app-check|appCheck|401|403|permission/i.test(String(e && (e.code || e.message)))) break; }
       }
       throw last;
     } };
@@ -459,7 +461,7 @@ function renderAuth(){
   const g = !!(USER && !USER.isAnonymous);
   $('vManager').classList.toggle('noauth', !g);
   $('authBox').classList.toggle('mini', g);
-  $('authTxt').textContent = g ? 'מחובר כמנהל: ' + (USER.email || USER.displayName || '') : 'כניסת מנהל: התחבר עם חשבון הגוגל שלך.';
+  $('authTxt').textContent = (g ? 'מחובר כמנהל: ' + (USER.email || USER.displayName || '') : 'כניסת מנהל: התחבר עם חשבון הגוגל שלך.') + ' · גרסה ' + APP_VER;
   $('authIn').classList.toggle('hide', g || !READY);
   $('authOut').classList.toggle('hide', !g);
 }
@@ -555,11 +557,12 @@ async function translate(he, place){
 async function translateTask(id, he, place){
   const ref = db.doc('tasks/' + id);
   try {
-    const r = await translate(he, place);
+    const r = await withTimeout(translate(he, place), 60000, 'translate');
     if (!r) { await ref.update({tr:'none'}); return false; }
     await ref.update({'text.th':String(r.th.task), 'text.en':String(r.en.task), 'place.th':String(r.th.place||''), 'place.en':String(r.en.place||''), tr:'ok'});
     return true;
   } catch(e) {
+    S.trErr = String((e && (e.code || e.message)) || e).slice(0, 120);
     try { await ref.update({tr:'failed'}); } catch(_) {}
     return false;
   }
@@ -579,7 +582,7 @@ $('taskForm').addEventListener('submit', async e => {
     $('tText').value = ''; $('tDue').value = '';
     $('tMsg').textContent = 'נשמר. מתרגם לתאילנדית ולאנגלית...';
     const ok = await translateTask(id, he, it.n);
-    $('tMsg').textContent = ok ? 'המשימה נשלחה ל' + w.name + ' ותורגמה.' : 'המשימה נשלחה ל' + w.name + ', אבל התרגום לא הצליח. אפשר לנסות שוב מהרשימה.';
+    $('tMsg').textContent = ok ? 'המשימה נשלחה ל' + w.name + ' ותורגמה.' : 'המשימה נשלחה ל' + w.name + ', אבל התרגום לא הצליח (' + (S.trErr || '') + '). אפשר לנסות שוב מהרשימה.';
   } catch(err) {
     $('tMsg').className = 'msg err'; $('tMsg').textContent = 'השמירה נכשלה. נסה שוב.';
   }
@@ -754,7 +757,7 @@ function renderTasks(){
     .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
   $('mTasks').innerHTML = list.length ? list.map(t => {
     const tr = t.tr==='ok' ? '<div class="tr th" lang="th"><b>ไทย:</b> ' + esc(t.text && t.text.th) + '</div>'
-      : t.tr==='pending' ? '<div class="tr">מתרגם...</div>'
+      : t.tr==='pending' && Date.now() - (t.createdAt||0) < 90000 ? '<div class="tr">מתרגם...</div>'
       : '<div class="tr">לא תורגם · <button class="chip small" data-retry="'+esc(t.id)+'">תרגם שוב</button></div>';
     const times = [t.startedAt ? 'התחיל ' + fmtTime(t.startedAt) : '', t.doneAt ? 'סיים ' + fmtTime(t.doneAt) : ''].filter(Boolean).join(' · ');
     return '<li class="task '+esc(t.status)+'"><div class="top"><span class="place">'+esc(t.itemName)+'</span><span class="pill '+esc(t.status)+'">'+esc(ST[t.status]||t.status)+'</span></div>' +
