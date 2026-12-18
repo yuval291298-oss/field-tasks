@@ -13,5 +13,5 @@ export default {
   // מפתח המפה מ-ArcGIS Location Platform (הרשאת Basemaps בלבד). ריק = מפה בלי לוויין.
   arcgisKey: "",
   // מפתח האתר (site key) של reCAPTCHA v3, בשביל התרגום. ריק = התרגום לא יעבוד.
-  recaptchaSiteKey: ""
+  recaptchaSiteKey: "6Ld420ouAAAAAJuT6bjFw_ueYzwSiHj2b9GmbWE9"
 };
