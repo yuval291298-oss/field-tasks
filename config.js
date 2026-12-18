@@ -15,21 +15,3 @@ export default {
   // מפתח האתר (site key) של reCAPTCHA v3, בשביל התרגום. ריק = התרגום לא יעבוד.
   recaptchaSiteKey: ""
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
