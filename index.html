@@ -121,7 +121,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-e';
+const APP_VER = '23.12-f';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -137,9 +137,9 @@ let db = null;
 if (app) { try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); } catch(e) { db = initializeFirestore(app, {}); } }
 
 // plots live in the "crops" collection: {name, crop, kind:'plot', createdAt}; checks in "checks": {plotId, plotName, date, at}
-// potato plots from the 2027 crop table (name, dunam). half = the plot is split, the other half has another crop.
+// potato plots from the 2027 crop table (name, dunam). חול ישן is split: south = potato (here), north = wheat.
 const SEED = {title:'חלקות תפוח אדמה מטבלת הגידולים 2027', crop:'תפוח אדמה', plots:[
-  ['גורן',100],['חרוב מערב',80],['חול ישן',90,true],['דהו מיזרח',125],['אבג מיזרח',60],['בג מרכז',170],['למד',50],['פקאנים',50],['חימסקי מערב',100]]};
+  ['גורן',100],['חרוב מערב',80],['חול ישן דרומי',90],['דהו מיזרח',125],['אבג מיזרח',60],['בג מרכז',170],['למד',50],['פקאנים',50],['חימסקי מערב',100]]};
 const S = {user:null, plots:[], checks:[], loaded:false, view:'home'};
 let unsub = [];
 
