@@ -143,6 +143,10 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
       <input id="cNew" required maxlength="40">
       <label for="cDays">כל כמה ימים צריך לבדוק</label>
       <input id="cDays" type="number" inputmode="numeric" min="1" step="1" placeholder="למשל 7">
+      <label for="cGreen">כמה ימים ירוק אחרי בדיקה</label>
+      <input id="cGreen" type="number" inputmode="numeric" min="0" step="1" placeholder="למשל 3">
+      <label for="cYellow">כמה ימים צהוב אחרי הירוק (ואז אדום)</label>
+      <input id="cYellow" type="number" inputmode="numeric" min="0" step="1" placeholder="למשל 3">
       <div class="row"><button class="btn" type="submit" id="cropBtn">הוסף גידול</button></div>
       <div id="cropMsg" class="msg"></div>
     </form>
@@ -168,7 +172,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-m';
+const APP_VER = '23.12-n';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -188,7 +192,7 @@ if (app) { try { db = initializeFirestore(app, {localCache: persistentLocalCache
 const SEED = {title:'חלקות תפוח אדמה מטבלת הגידולים 2027', crop:'תפוח אדמה', plots:[
   ['גורן',100],['חרוב מערב',80],['חול ישן דרומי',90],['דהו מיזרח',125],['אבג מיזרח',60],['בג מרכז',170],['למד',50],['פקאנים',50],['חימסקי מערב',100]]};
 const DEFAULT_CROPS = ['תפוח אדמה','כותנה','בצל'];
-const S = {cropEvery:{}, cropList:null, user:null, plots:[], checks:[], loaded:false, view:'home'};
+const S = {cropGreen:{}, cropYellow:{}, cropEvery:{}, cropList:null, user:null, plots:[], checks:[], loaded:false, view:'home'};
 let unsub = [];
 
 function banner(t, err){ const b = $('banner'); b.textContent = t || ''; b.classList.toggle('hide', !t); b.classList.toggle('err', !!err); }
@@ -221,13 +225,14 @@ function lastByPlot(){
   for (const c of S.checks) if (c.plotId && c.date && (!m[c.plotId] || c.date > m[c.plotId])) m[c.plotId] = c.date;
   return m;
 }
-// white = never checked; green after a check; yellow from 50% of the crop's interval; red from 100%.
-// A crop with no interval set stays green only on the day of the check.
+// white = never checked; then green for the crop's green days, yellow for its yellow days, then red.
+// A crop with no day counts set stays green after a check.
 function stateOf(p){
   if (!p.last) return '';
-  const d = daysAgo(p.last), n = Number(S.cropEvery[p.crop]) || 0;
-  if (!n) return d <= 0 ? 'ok' : '';
-  return d >= n ? 'late' : d >= n / 2 ? 'warn' : 'ok';
+  const d = daysAgo(p.last), g = S.cropGreen[p.crop], y = S.cropYellow[p.crop];
+  if (g == null && y == null) return 'ok';
+  const gd = Number(g) || 0, yd = Number(y) || 0;
+  return d < gd ? 'ok' : d < gd + yd ? 'warn' : 'late';
 }
 function renderHome(){
   const last = lastByPlot();
@@ -317,6 +322,8 @@ function startSubs(){
     const v = s.exists() ? s.data() : null;
     S.cropList = v && Array.isArray(v.list) ? v.list.map(String) : null;
     S.cropEvery = v && v.every && typeof v.every === 'object' ? v.every : {};
+    S.cropGreen = v && v.green && typeof v.green === 'object' ? v.green : {};
+    S.cropYellow = v && v.yellow && typeof v.yellow === 'object' ? v.yellow : {};
     renderCrops(); renderHome();
   }, () => {}));
   unsub.push(onSnapshot(collection(db, 'checks'), s => {
@@ -347,25 +354,30 @@ function renderCrops(){
   $('cPick').innerHTML = '<option value="">בחר גידול...</option>' + list.map(c => '<option>' + esc(c) + '</option>').join('');
   if (list.includes(cp)) $('cPick').value = cp;
 }
-$('cPick').addEventListener('change', e => { $('cNew').value = e.target.value; $('cDays').value = S.cropEvery[e.target.value] || ''; $('cropMsg').textContent = ''; });
+$('cPick').addEventListener('change', e => { $('cNew').value = e.target.value; $('cDays').value = S.cropEvery[e.target.value] || ''; $('cGreen').value = S.cropGreen[e.target.value] ?? ''; $('cYellow').value = S.cropYellow[e.target.value] ?? ''; $('cropMsg').textContent = ''; });
 $('cropForm').addEventListener('submit', async e => {
   e.preventDefault();
   const editing = !$('cPickBox').classList.contains('hide'), c = $('cNew').value.trim(), old = editing ? $('cPick').value : '', list = crops();
   if (editing && !old) { $('cropMsg').textContent = 'בחר גידול לעריכה.'; return; }
   if (!c) return;
-  const dv = $('cDays').value.trim(), days = dv === '' ? null : Math.round(Number(dv));
+  const dv = String($('cDays').value).trim(), days = dv === '' ? null : Math.round(Number(dv));
   if (days != null && !(days >= 1)) { $('cropMsg').textContent = 'מספר הימים צריך להיות 1 או יותר.'; return; }
-  if (old === c && (S.cropEvery[old] || null) === days) { $('cropMsg').textContent = 'לא שונה כלום.'; return; }
+  const num = id => { const t = String($(id).value).trim(); return t === '' ? null : Math.round(Number(t)); };
+  const gD = num('cGreen'), yD = num('cYellow');
+  if ((gD != null && !(gD >= 0)) || (yD != null && !(yD >= 0))) { $('cropMsg').textContent = 'מספר הימים לא יכול להיות שלילי.'; return; }
+  if (old === c && (S.cropEvery[old] || null) === days && (S.cropGreen[old] ?? null) === gD && (S.cropYellow[old] ?? null) === yD) { $('cropMsg').textContent = 'לא שונה כלום.'; return; }
   if (old !== c && list.includes(c)) { $('cropMsg').textContent = 'הגידול ' + c + ' כבר ברשימה.'; return; }
   $('cropBtn').disabled = true; $('cropMsg').className = 'msg'; $('cropMsg').textContent = 'שומר...';
   try {
     const bt = writeBatch(db);
-    const every = {...S.cropEvery}; if (old) delete every[old]; if (days != null) every[c] = days;
-    bt.set(doc(db, 'settings', 'croplist'), {list: old ? list.map(x => x === old ? c : x) : [...list, c], every, updatedAt:Date.now()});
+    const every = {...S.cropEvery}, green = {...S.cropGreen}, yellow = {...S.cropYellow};
+    if (old) { delete every[old]; delete green[old]; delete yellow[old]; }
+    if (days != null) every[c] = days; if (gD != null) green[c] = gD; if (yD != null) yellow[c] = yD;
+    bt.set(doc(db, 'settings', 'croplist'), {list: old ? list.map(x => x === old ? c : x) : [...list, c], every, green, yellow, updatedAt:Date.now()});
     if (old && old !== c) for (const p of S.plots.filter(p => p.crop === old)) bt.update(doc(db, 'crops', p.id), {crop:c});
     await bt.commit();
-    $('cropMsg').textContent = (old ? (old === c ? 'הגידול ' + c + ' עודכן' : 'הגידול ' + old + ' שונה ל-' + c) : 'הגידול ' + c + ' נוסף') + (days ? ', בדיקה כל ' + days + ' ימים.' : '.');
-    $('cNew').value = ''; $('cPick').value = ''; $('cDays').value = '';
+    $('cropMsg').textContent = (old ? (old === c ? 'הגידול ' + c + ' עודכן' : 'הגידול ' + old + ' שונה ל-' + c) : 'הגידול ' + c + ' נוסף') + (days ? ', בדיקה כל ' + days + ' ימים' : '') + (gD != null || yD != null ? ', ' + (gD || 0) + ' ימים ירוק ו-' + (yD || 0) + ' ימים צהוב.' : '.');
+    $('cNew').value = ''; $('cPick').value = ''; $('cDays').value = ''; $('cGreen').value = ''; $('cYellow').value = '';
   } catch(err) { $('cropMsg').className = 'msg err'; $('cropMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('cropBtn').disabled = false;
 });
@@ -380,7 +392,7 @@ function setPlotMode(m){
 function setCropMode(m){
   document.querySelectorAll('[data-cmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmode === m));
   $('cropForm').classList.toggle('hide', !m); $('cPickBox').classList.toggle('hide', m !== 'edit');
-  $('cPick').value = ''; $('cNew').value = ''; $('cDays').value = ''; $('cropMsg').textContent = ''; $('cropBtn').textContent = m === 'edit' ? 'שמור שינויים' : 'הוסף גידול';
+  $('cPick').value = ''; $('cNew').value = ''; $('cDays').value = ''; $('cGreen').value = ''; $('cYellow').value = ''; $('cropMsg').textContent = ''; $('cropBtn').textContent = m === 'edit' ? 'שמור שינויים' : 'הוסף גידול';
 }
 document.querySelectorAll('[data-pmode]').forEach(b => b.addEventListener('click', () => setPlotMode(b.dataset.pmode)));
 document.querySelectorAll('[data-cmode]').forEach(b => b.addEventListener('click', () => setCropMode(b.dataset.cmode)));
