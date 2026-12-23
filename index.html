@@ -45,6 +45,15 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 .banner{background:#fff4e5;border-bottom:1px solid #f0d9b5;padding:10px 14px;font-size:15px}
 .banner.err{background:#fde8e6;border-color:#f3c3be;color:var(--err)}
 .hide{display:none!important}
+#homeList li[data-pid]{cursor:pointer}
+#homeList li.ok{background:#e3f4df;border-color:#9fd18f}
+#homeList li.ok .when{color:#1f6b2c}
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:12;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18);max-width:720px;margin:0 auto}
+.sheet .nm{margin-bottom:12px}
+.sheet .acts{display:grid;gap:8px}
+.sheet .acts button{width:100%}
+.btn.danger{background:#fff;color:var(--err);border:1px solid var(--err)}
+.btn.soon{background:#f1f3ef;color:var(--mut)}
 .tag{display:inline-block;background:#fff4e5;color:#8a4b00;border:1px solid #f0d9b5;border-radius:8px;font-size:13px;font-weight:700;padding:1px 7px;margin-inline-start:6px;vertical-align:middle}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 </style>
@@ -57,6 +66,17 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 <div id="banner" class="banner hide"></div>
 
 <div id="scrim" class="scrim hide"></div>
+<div id="sheetScrim" class="scrim hide"></div>
+<div id="sheet" class="sheet hide" role="dialog" aria-modal="true" aria-labelledby="shName">
+  <div class="nm" id="shName"></div>
+  <div class="acts">
+    <button class="btn" type="button" id="shDone">בוצע בדיקה</button>
+    <button class="btn soon" type="button" id="shEdit">עריכה</button>
+    <button class="btn danger" type="button" id="shDel">מחיקה</button>
+    <button class="btn ghost" type="button" id="shClose">סגור</button>
+  </div>
+  <div id="shMsg" class="msg"></div>
+</div>
 <nav id="drawer" class="drawer hide" aria-label="תפריט">
   <button type="button" data-go="home">מסך הבית</button>
   <button type="button" data-go="add">הוסף חלקה</button>
@@ -118,10 +138,10 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-g';
+const APP_VER = '23.12-h';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -176,7 +196,7 @@ function renderHome(){
   const list = S.plots.map(p => ({...p, last:last[p.id] || ''}))
     .sort((a,b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || a.last.localeCompare(b.last) || a.name.localeCompare(b.name, 'he'));
   $('homeList').innerHTML = list.length ? list.map(p =>
-    '<li><div><div class="nm">' + esc(p.name) + (p.dup ? '<span class="tag" title="חלקה מפוצלת: החצי השני בגידול אחר">חצי</span>' : '') + '</div><div class="sub">' + esc(p.crop) + (p.dunam ? ' · ' + esc(p.dunam) + ' דונם' : '') + '</div></div>' +
+    '<li data-pid="' + esc(p.id) + '" class="' + (p.last === today() ? 'ok' : '') + '"><div><div class="nm">' + esc(p.name) + (p.dup ? '<span class="tag" title="חלקה מפוצלת: החצי השני בגידול אחר">חצי</span>' : '') + '</div><div class="sub">' + esc(p.crop) + (p.dunam ? ' · ' + esc(p.dunam) + ' דונם' : '') + '</div></div>' +
     '<div class="when">' + (p.last ? esc(fmtDate(p.last)) + '<div class="sub">' + esc(agoTxt(daysAgo(p.last))) + '</div>' : '<span class="sub">עוד לא נבדקה</span>') + '</div></li>'
   ).join('') : '<li class="sub">' + (S.loaded ? 'עוד אין חלקות. פתח את התפריט ⋮ ובחר "הוסף חלקה".' : 'טוען...') + '</li>';
 }
@@ -190,7 +210,7 @@ function renderCheck(){
 function seedMissing(){ return SEED.plots.filter(([n]) => !S.plots.some(p => p.name === n)); }
 function renderSeed(){
   const miss = seedMissing();
-  $('seedBox').classList.toggle('hide', !S.loaded || !miss.length);
+  $('seedBox').classList.toggle('hide', !S.loaded || miss.length < SEED.plots.length); // shown only until the import has run once
   $('seedTitle').textContent = SEED.title;
   $('seedList').textContent = miss.map(([n,d,dup]) => n + ' (' + d + ' דונם' + (dup ? ', חצי חלקה' : '') + ')').join(' · ');
   $('seedBtn').textContent = 'הוסף ' + miss.length + ' חלקות';
@@ -205,6 +225,36 @@ $('seedBtn').addEventListener('click', async () => {
     $('seedMsg').textContent = 'נוספו ' + miss.length + ' חלקות תפוח אדמה.';
   } catch(err) { $('seedMsg').className = 'msg err'; $('seedMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('seedBtn').disabled = false;
+});
+/* ---------- plot actions ---------- */
+let SHEET = null;
+function openSheet(pid){
+  const p = S.plots.find(x => x.id === pid); if (!p) return;
+  SHEET = pid;
+  $('shName').textContent = p.name + ' · ' + p.crop;
+  $('shDel').textContent = 'מחיקה'; delete $('shDel').dataset.sure; $('shMsg').className = 'msg'; $('shMsg').textContent = '';
+  $('sheet').classList.remove('hide'); $('sheetScrim').classList.remove('hide');
+}
+function closeSheet(){ SHEET = null; $('sheet').classList.add('hide'); $('sheetScrim').classList.add('hide'); }
+$('homeList').addEventListener('click', e => { const li = e.target.closest && e.target.closest('li[data-pid]'); if (li) openSheet(li.dataset.pid); });
+$('sheetScrim').addEventListener('click', closeSheet);
+$('shClose').addEventListener('click', closeSheet);
+addEventListener('keydown', e => { if (e.key === 'Escape' && SHEET) closeSheet(); });
+$('shEdit').addEventListener('click', () => { $('shMsg').className = 'msg'; $('shMsg').textContent = 'עריכה תגיע בהמשך.'; });
+$('shDone').addEventListener('click', async () => {
+  const p = S.plots.find(x => x.id === SHEET); if (!p || !db) return;
+  $('shDone').disabled = true;
+  try { await setDoc(doc(db, 'checks', newId()), {plotId:p.id, plotName:p.name, date:today(), at:Date.now()}); closeSheet(); }
+  catch(err) { $('shMsg').className = 'msg err'; $('shMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  $('shDone').disabled = false;
+});
+$('shDel').addEventListener('click', async () => {
+  const b = $('shDel'), p = S.plots.find(x => x.id === SHEET); if (!p || !db) return;
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'למחוק את ' + p.name + '? לחץ שוב לאישור'; return; }
+  b.disabled = true;
+  try { await deleteDoc(doc(db, 'crops', p.id)); closeSheet(); }
+  catch(err) { $('shMsg').className = 'msg err'; $('shMsg').textContent = 'המחיקה נכשלה. נסה שוב.'; }
+  b.disabled = false;
 });
 function stopSubs(){ for (const u of unsub) { try { u(); } catch(_) {} } unsub = []; }
 function startSubs(){
