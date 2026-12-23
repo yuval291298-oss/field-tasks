@@ -71,7 +71,7 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
   <div class="nm" id="shName"></div>
   <div class="acts">
     <button class="btn" type="button" id="shDone">בוצע בדיקה</button>
-    <button class="btn soon" type="button" id="shEdit">עריכה</button>
+    <button class="btn ghost" type="button" id="shEdit">עריכה</button>
     <button class="btn danger" type="button" id="shDel">מחיקה</button>
     <button class="btn ghost" type="button" id="shClose">סגור</button>
   </div>
@@ -107,17 +107,22 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
   <section id="vAdd" class="hide">
     <h2>הגדרות</h2>
     <form id="addForm" class="card" autocomplete="off">
-      <div class="nm">הוסף חלקה</div>
+      <div class="nm">הוסף/ערוך חלקה</div>
+      <label for="pPick">חלקה</label>
+      <select id="pPick"></select>
       <label for="pName">שם החלקה</label>
       <input id="pName" required maxlength="60">
       <label for="pCrop">גידול</label>
       <select id="pCrop"></select>
+      <label for="pDunam">דונם (לא חובה)</label>
+      <input id="pDunam" type="number" inputmode="numeric" min="0" step="1">
       <div class="row"><button class="btn" type="submit" id="addBtn">הוסף</button></div>
       <div id="addMsg" class="msg"></div>
     </form>
     <form id="cropForm" class="card" autocomplete="off">
-      <div class="nm">הוסף גידול</div>
-      <div class="sub" id="cropNow"></div>
+      <div class="nm">הוסף/ערוך גידול</div>
+      <label for="cPick">גידול</label>
+      <select id="cPick"></select>
       <label for="cNew">שם הגידול</label>
       <input id="cNew" required maxlength="40">
       <div class="row"><button class="btn" type="submit" id="cropBtn">הוסף גידול</button></div>
@@ -141,10 +146,10 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-i';
+const APP_VER = '23.12-j';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -185,7 +190,7 @@ function show(v){
   $('vCheck').classList.toggle('hide', !signed || v !== 'check');
   document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v));
   if (v === 'check') { if (!$('cDate').value) $('cDate').value = today(); $('cDate').max = today(); renderCheck(); }
-  if (v === 'add') setTimeout(() => $('pName').focus(), 50);
+  if (v === 'add' && !$('pPick').value) setTimeout(() => $('pName').focus(), 50);
   scrollTo(0, 0);
 }
 
@@ -244,7 +249,7 @@ $('homeList').addEventListener('click', e => { const li = e.target.closest && e.
 $('sheetScrim').addEventListener('click', closeSheet);
 $('shClose').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape' && SHEET) closeSheet(); });
-$('shEdit').addEventListener('click', () => { $('shMsg').className = 'msg'; $('shMsg').textContent = 'עריכה תגיע בהמשך.'; });
+$('shEdit').addEventListener('click', () => { const id = SHEET; closeSheet(); show('add'); renderPick(); pickPlot(id); });
 $('shDone').addEventListener('click', async () => {
   const p = S.plots.find(x => x.id === SHEET); if (!p || !db) return;
   $('shDone').disabled = true;
@@ -267,7 +272,7 @@ function startSubs(){
   unsub.push(onSnapshot(collection(db, 'crops'), s => {
     S.plots = s.docs.map(d => ({id:d.id, ...d.data()})).filter(p => p.kind === 'plot' && p.name);
     if (!s.metadata.fromCache) S.loaded = true;
-    renderHome(); renderSeed(); renderCrops(); if (S.view === 'check') renderCheck();
+    renderHome(); renderSeed(); renderCrops(); renderPick(); if (S.view === 'check') renderCheck();
   }, fail));
   unsub.push(onSnapshot(doc(db, 'settings', 'croplist'), s => {
     const v = s.exists() ? s.data() : null;
@@ -298,30 +303,63 @@ function renderCrops(){
   const list = crops(), cur = $('pCrop').value;
   $('pCrop').innerHTML = list.map(c => '<option>' + esc(c) + '</option>').join('');
   if (list.includes(cur)) $('pCrop').value = cur;
-  $('cropNow').textContent = 'הגידולים ברשימה: ' + list.join(', ');
+  const cp = $('cPick').value;
+  $('cPick').innerHTML = '<option value="">גידול חדש</option>' + list.map(c => '<option>' + esc(c) + '</option>').join('');
+  if (list.includes(cp)) $('cPick').value = cp;
 }
+$('cPick').addEventListener('change', e => { $('cNew').value = e.target.value; $('cropBtn').textContent = e.target.value ? 'שמור שינויים' : 'הוסף גידול'; $('cropMsg').textContent = ''; });
 $('cropForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const c = $('cNew').value.trim(), list = crops();
+  const c = $('cNew').value.trim(), old = $('cPick').value, list = crops();
   if (!c) return;
+  if (old === c) { $('cropMsg').textContent = 'לא שונה כלום.'; return; }
   if (list.includes(c)) { $('cropMsg').textContent = 'הגידול ' + c + ' כבר ברשימה.'; return; }
   $('cropBtn').disabled = true; $('cropMsg').className = 'msg'; $('cropMsg').textContent = 'שומר...';
-  try { await setDoc(doc(db, 'settings', 'croplist'), {list:[...list, c], updatedAt:Date.now()}); $('cNew').value = ''; $('cropMsg').textContent = 'הגידול ' + c + ' נוסף.'; }
-  catch(err) { $('cropMsg').className = 'msg err'; $('cropMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  try {
+    const bt = writeBatch(db);
+    bt.set(doc(db, 'settings', 'croplist'), {list: old ? list.map(x => x === old ? c : x) : [...list, c], updatedAt:Date.now()});
+    if (old) for (const p of S.plots.filter(p => p.crop === old)) bt.update(doc(db, 'crops', p.id), {crop:c});
+    await bt.commit();
+    $('cropMsg').textContent = old ? 'הגידול ' + old + ' שונה ל-' + c + '.' : 'הגידול ' + c + ' נוסף.';
+    $('cNew').value = ''; $('cPick').value = ''; $('cropBtn').textContent = 'הוסף גידול';
+  } catch(err) { $('cropMsg').className = 'msg err'; $('cropMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('cropBtn').disabled = false;
 });
 
 /* ---------- add plot ---------- */
+function renderPick(){
+  const cur = $('pPick').value;
+  const list = [...S.plots].sort((a,b) => a.name.localeCompare(b.name, 'he'));
+  $('pPick').innerHTML = '<option value="">חלקה חדשה</option>' + list.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+  if (list.some(p => p.id === cur)) $('pPick').value = cur;
+}
+function pickPlot(id){
+  const p = S.plots.find(x => x.id === id);
+  $('pPick').value = p ? id : '';
+  $('pName').value = p ? p.name : ''; $('pDunam').value = p && p.dunam ? p.dunam : '';
+  if (p) { renderCrops(); $('pCrop').value = p.crop; }
+  $('addBtn').textContent = p ? 'שמור שינויים' : 'הוסף'; $('addMsg').textContent = '';
+}
+$('pPick').addEventListener('change', e => pickPlot(e.target.value));
 $('addForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const name = $('pName').value.trim();
-  const crop = $('pCrop').value;
+  const id = $('pPick').value, name = $('pName').value.trim(), crop = $('pCrop').value, dn = $('pDunam').value.trim();
   if (!name || !crop) { $('addMsg').textContent = 'צריך שם חלקה וגידול.'; return; }
-  if (S.plots.some(p => p.name === name)) { $('addMsg').textContent = 'כבר יש חלקה בשם הזה.'; return; }
+  if (S.plots.some(p => p.name === name && p.id !== id)) { $('addMsg').textContent = 'כבר יש חלקה בשם הזה.'; return; }
+  const dunam = dn === '' ? null : Number(dn);
   $('addBtn').disabled = true; $('addMsg').className = 'msg'; $('addMsg').textContent = 'שומר...';
   try {
-    await setDoc(doc(db, 'crops', 'p_' + newId()), {kind:'plot', name, crop, createdAt:Date.now()});
-    $('pName').value = ''; $('addMsg').textContent = 'החלקה ' + name + ' נוספה.'; $('pName').focus();
+    if (id) {
+      const bt = writeBatch(db);
+      bt.update(doc(db, 'crops', id), {name, crop, dunam});
+      for (const c of S.checks.filter(c => c.plotId === id && c.plotName !== name)) bt.update(doc(db, 'checks', c.id), {plotName:name});
+      await bt.commit();
+      $('addMsg').textContent = 'החלקה ' + name + ' עודכנה.';
+    } else {
+      const v = {kind:'plot', name, crop, createdAt:Date.now()}; if (dunam != null) v.dunam = dunam;
+      await setDoc(doc(db, 'crops', 'p_' + newId()), v);
+      $('pName').value = ''; $('pDunam').value = ''; $('addMsg').textContent = 'החלקה ' + name + ' נוספה.'; $('pName').focus();
+    }
   } catch(err) { $('addMsg').className = 'msg err'; $('addMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('addBtn').disabled = false;
 });
