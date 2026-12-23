@@ -3,987 +3,244 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>משימות שטח</title>
+<title>בדיקות השקיה</title>
 <meta name="theme-color" content="#1f4d2b">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Noto+Sans+Thai:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a12);--ink:light-dark(#14201a,#e9f1ea);--mut:light-dark(#5b6b60,#9fb3a5);--leaf:#1f4d2b;--leaf2:light-dark(#e7f1e8,#18301f);--line:light-dark(#d9e3da,#2a3d2f);--acc:#f08a1c;--acc2:light-dark(#fff1e0,#3a2711);--card:light-dark(#ffffff,#15241a);--mapbg:light-dark(#eef3ea,#17251a);--blue:#1f6fb2;--red:#c0392b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
-:lang(th),.th{font-family:"Noto Sans Thai",Heebo,system-ui,sans-serif}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-header{background:var(--leaf);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:1000}
-header h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;flex:1}
-.seg{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
-.seg a,.seg button{color:#fff;text-decoration:none;border:0;background:none;padding:8px 16px;border-radius:999px;font-weight:600;min-height:40px;display:flex;align-items:center}
-.seg a[aria-current=true],.seg button[aria-pressed=true]{background:#fff;color:var(--leaf)}
-main{max-width:1100px;margin:0 auto;padding:0 0 40px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
-.chip[aria-pressed=true]{background:var(--leaf);color:#fff;border-color:var(--leaf)}
-.chip.small{min-height:36px;padding:4px 12px;font-size:14px}
-.mapwrap{position:relative}
-.map{height:52vh;min-height:320px;background:var(--mapbg);border-block:1px solid var(--line)}
-.leaflet-container{background:var(--mapbg);font-family:inherit}
-.mapnote{position:absolute;inset-inline-start:10px;bottom:10px;z-index:500;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mut);max-width:70%}
-.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 16px;font-size:14px;color:var(--mut)}
-.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
-.legend .sq::before{border-radius:2px}
-.lbl{background:transparent;border:0;box-shadow:none;color:light-dark(#14201a,#e9f1ea);font-weight:700;font-size:12px;padding:0;text-shadow:0 0 3px light-dark(#fff,#000),0 0 3px light-dark(#fff,#000)}
-.lbl::before{display:none}
-.map .lbl-plot,.map .lbl-head,.map .lbl-line{display:none}
-.map.z1 .lbl-plot{display:block}.map.z2 .lbl-head{display:block}.map.z3 .lbl-line{display:block}
-.hd{width:14px;height:14px;background:var(--blue);border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px #0004}
-.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center}
-.pin b{transform:rotate(45deg);color:#fff;font-size:13px}
-.pin.started{background:var(--blue)}.pin.done{background:#7a8a7f}
-section{padding:4px 16px 8px}
-h2{font-size:20px;margin:18px 0 8px;line-height:1.2}
-.panel{background:var(--acc2);border-block:3px solid var(--acc);padding:14px 16px}
-.panel h3{margin:0 0 2px;font-size:22px}
-.panel .meta{color:var(--mut);font-size:14px;margin-bottom:10px}
-label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
-input,select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px}
-textarea{min-height:84px;resize:vertical}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
-.btn{border:0;background:var(--leaf);color:#fff;border-radius:12px;padding:10px 18px;min-height:48px;font-weight:700}
-.btn.acc{background:var(--acc);color:#1b1206}.btn.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
-.btn.blue{background:var(--blue)}.btn.red{background:transparent;color:var(--red);border:1px solid currentColor}
-.btn:disabled{opacity:.5;cursor:default}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.msg{font-size:14px;margin-top:8px;color:var(--mut)}
-.msg.err{color:var(--red)}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-inline-start:6px solid var(--acc)}
-.task.started{border-inline-start-color:var(--blue)}.task.done{border-inline-start-color:#8a9a8f;opacity:.8}
-.task .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
-.task .place{font-weight:800;font-size:18px}
-.task .txt{font-size:18px;margin:6px 0}
-.task .sub{font-size:14px;color:var(--mut)}
-.pill{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--acc);color:#1b1206;white-space:nowrap}
-.pill.started{background:var(--blue);color:#fff}.pill.done{background:#8a9a8f;color:#fff}
-.tr{font-size:14px;color:var(--mut);margin-top:4px}
-.tr b{color:var(--ink)}
-.banner{background:var(--acc2);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin:12px 16px;font-size:15px}
-.banner.err{border-color:var(--red)}
-.langs{display:grid;gap:12px;padding:16px;max-width:520px;margin:0 auto}
-.langs button{min-height:72px;font-size:24px;font-weight:700;border-radius:16px;border:2px solid var(--line);background:var(--card)}
-.langs button[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf2)}
-.who{max-width:520px;margin:0 auto;padding:0 16px}
-.wlist{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
-.wlist button{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px;font-weight:700}
-.wlist button[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf2)}
-.wrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+:root{--bg:#f4f6f2;--card:#fff;--ink:#1c2a20;--mut:#5f6f64;--line:#dfe5dc;--acc:#1f4d2b;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:17px}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+header h1{margin:0;font-size:20px;font-weight:800}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{height:48px;width:auto;display:block}
+.logo.big{height:150px;margin:0 auto 10px}
+.dots{background:none;border:0;color:#fff;font-size:28px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:14px}
+h2{font-size:19px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:46px}
+.msg{color:var(--mut);font-size:15px;margin-top:8px}
+.msg.err{color:var(--err)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.nm{font-weight:800;font-size:18px}
+.sub{color:var(--mut);font-size:14px}
+.when{text-align:left;font-weight:700;white-space:nowrap}
+.chk{display:flex;align-items:center;gap:12px;cursor:pointer}
+.chk input{width:24px;height:24px;min-height:0;flex:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(280px,80vw);background:#fff;z-index:10;padding:16px;box-shadow:0 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px}
+.drawer button{background:none;border:0;text-align:start;font:inherit;font-size:18px;padding:14px 10px;border-radius:10px;min-height:52px;cursor:pointer;color:var(--ink)}
+.drawer button[aria-current="true"]{background:#e6efe4;font-weight:800;color:var(--acc)}
+.drawer .who{margin-top:auto;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+.drawer .who button{font-size:15px;padding:8px 10px;min-height:40px}
+.banner{background:#fff4e5;border-bottom:1px solid #f0d9b5;padding:10px 14px;font-size:15px}
+.banner.err{background:#fde8e6;border-color:#f3c3be;color:var(--err)}
 .hide{display:none!important}
-.areas{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:12px 16px 0;border:2px solid var(--leaf);border-radius:14px;overflow:hidden}
-.areas button{border:0;background:var(--card);color:var(--leaf);font-size:22px;font-weight:800;min-height:58px}
-.areas button[aria-pressed=true]{background:var(--leaf);color:#fff}
-:root[data-theme=dark] .areas button:not([aria-pressed=true]){color:#cfe6d3}
-.bank{list-style:none;margin:0;padding:0}
-.bank li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
-.crops{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.crops span{background:var(--leaf2);border-radius:999px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:4px;font-weight:600}
-.crops button{border:0;background:none;min-width:32px;min-height:32px;color:var(--mut);font-size:18px}
-.inl{display:flex;gap:8px}.inl input{flex:1}
-.modebar{padding:10px 16px 0}
-.modebar button{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--blue);background:var(--card);color:var(--blue);font-weight:800;font-size:18px}
-.modebar button[aria-pressed=true]{background:var(--blue);color:#fff}
-:root[data-theme=dark] .modebar button:not([aria-pressed=true]){color:#9cc8ee}
-.crow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.crow input{padding:6px 8px;min-height:40px;font-size:15px}
-.crow .x{border:0;background:none;color:var(--mut);font-size:20px;min-height:40px}
-.chead{font-size:13px;color:var(--mut);border-bottom:0}
-.irr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.irr li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-inline-start:6px solid var(--c,#8a9a8f)}
-.irr .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
-.irr .nm{font-weight:800;font-size:18px}
-.irr .ago{font-weight:700;color:var(--c)}
-.irr .do{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
-.irr .do input{width:auto;flex:1;min-width:140px}
-.irrsum{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin:4px 0 12px}
-.irrsum b{font-size:22px;display:block;line-height:1.1}
-.count{font-weight:800;color:var(--acc)}
-.big{font-size:20px}
-details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-@media(min-width:900px){.map{height:60vh}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#authBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-#authBox.mini{padding:8px 12px;font-size:14px}
-#vManager.noauth > :not(#authBox){display:none!important}
-.imp{margin-top:24px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">משימות שטח</h1>
-  <nav class="seg" aria-label="תצוגה">
-    <a href="#manager" id="navM">מנהל</a>
-    <a href="#worker" id="navW">פועל</a>
-  </nav>
+  <div class="brand"><img src="logo.png" alt="חקלאות יד מרדכי" class="logo"><h1 id="title">בדיקות השקיה</h1></div>
+  <button class="dots" id="menuBtn" type="button" aria-label="תפריט" aria-expanded="false">⋮</button>
 </header>
-<div id="dbBanner" class="banner hide"></div>
+<div id="banner" class="banner hide"></div>
 
-<!-- ============ MANAGER ============ -->
-<main id="vManager" class="hide">
-  <div id="authBox"><span id="authTxt">כניסת מנהל: התחבר עם חשבון הגוגל שלך.</span><span class="acts" style="margin:0"><button class="btn" id="authIn" type="button">התחבר עם Google</button><button class="chip small hide" id="authOut" type="button">יציאה</button></span></div>
-  <div class="areas" role="group" aria-label="ענף">
-    <button data-area="orchard" aria-pressed="true">פרדס</button>
-    <button data-area="fields" aria-pressed="false">גד"ש</button>
-  </div>
-  <div class="modebar"><button id="irrBtn" aria-pressed="false">בדיקות השקיה</button></div>
-  <div class="bar">
-    <input id="search" list="itemNames" placeholder="חיפוש חלקה, ראש או קו" style="flex:1;min-width:180px">
-    <datalist id="itemNames"></datalist>
-  </div>
-  <div class="mapwrap">
-    <div id="mapM" class="map" aria-label="מפת שטח"></div>
-    <div class="mapnote" id="mapNoteM">לחץ על חלקה, ראש או קו כדי לתת משימה</div>
-  </div>
-  <div class="legend">
-    <span style="--c:#3d8b3d">חלקה</span><span class="sq" style="--c:#1f6fb2">ראש</span><span style="--c:#0c3d75">קו ראשי</span><span style="--c:#5aa9e6">מחלק</span><span style="--c:#7a4fb3">באר</span><span style="--c:#f08a1c">סימון שלנו / משימה</span>
-  </div>
+<div id="scrim" class="scrim hide"></div>
+<nav id="drawer" class="drawer hide" aria-label="תפריט">
+  <button type="button" data-go="home">מסך הבית</button>
+  <button type="button" data-go="add">הוסף חלקה</button>
+  <button type="button" data-go="check">סמן בדיקות</button>
+  <div class="who"><div id="whoTxt"></div><button type="button" id="outBtn" class="hide">יציאה</button></div>
+</nav>
 
-  <div class="bar" role="group" aria-label="כלי סימון">
-    <button class="chip small" id="mkGps">סמן כאן לפי GPS</button>
-    <button class="chip small" id="mkPoint">נקודה על המפה</button>
-    <button class="chip small" id="mkLine">קו על המפה</button>
-    <button class="chip small hide" id="mkFinish">סיים קו</button>
-    <button class="chip small hide" id="mkCancel">ביטול</button>
-  </div>
-  <div id="markMsg" class="msg" style="padding:0 16px"></div>
-  <form id="markForm" class="panel hide" autocomplete="off">
-    <h3>סימון חדש</h3>
-    <div class="row">
-      <div><label for="mkName">שם</label><input id="mkName" required placeholder="למשל: ראש 520"></div>
-      <div><label for="mkKind">סוג</label>
-        <select id="mkKind"><option value="head">ראש</option><option value="main">קו ראשי</option><option value="dist">מחלק</option><option value="other">אחר</option></select></div>
-    </div>
-    <div class="acts"><button class="btn" type="submit">שמור סימון</button><button class="btn ghost" type="button" id="mkFormCancel">ביטול</button></div>
-  </form>
-
-  <form id="taskForm" class="panel hide" autocomplete="off">
-    <h3 id="selName"></h3>
-    <div class="meta" id="selMeta"></div>
-    <div id="selOpen" class="msg"></div>
-    <div id="cropBox" class="hide">
-      <label for="cropSel">גידול בחלקה</label>
-      <select id="cropSel"></select>
-      <div class="inl hide" id="cropAddRow" style="margin-top:8px"><input id="cropNewInline" placeholder="שם הגידול"><button class="btn" type="button" id="cropAddInline">הוסף</button></div>
-      <div class="msg" id="cropHint"></div>
-    </div>
-    <label for="tBank">מבנק המשימות</label>
-    <select id="tBank"></select>
-    <label for="tText">מה לעשות (בעברית)</label>
-    <textarea id="tText" required placeholder="לנקות עשבים מסביב ולרסס"></textarea>
-    <div class="row">
-      <div><label for="tWorker">פועל</label><select id="tWorker" required></select></div>
-      <div><label for="tDue">עד תאריך (לא חובה)</label><input id="tDue" type="date"></div>
-    </div>
-    <div class="acts">
-      <button class="btn acc" type="submit" id="tSave">שלח משימה</button>
-      <button class="btn ghost" type="button" id="tClose">סגור</button>
-      <button class="btn red hide" type="button" id="mkDelete">מחק סימון</button>
-    </div>
-    <div id="tMsg" class="msg"></div>
-  </form>
-
-  <section id="irrSec" class="hide">
-    <h2 id="irrTitle">בדיקות השקיה</h2>
-    <div class="irrsum" id="irrSum"></div>
-    <div class="msg" id="irrNote"></div>
-    <ul class="irr" id="irrList"></ul>
+<main>
+  <section id="login" class="card hide">
+    <img src="logo.png" alt="" class="logo big">
+    <h2>כניסה</h2>
+    <p>התחבר עם חשבון הגוגל של המנהל.</p>
+    <button class="btn" id="inBtn" type="button">התחבר עם Google</button>
+    <div id="inMsg" class="msg"></div>
   </section>
 
-  <section id="bankSec">
-    <h2 id="bankTitle">בנק משימות</h2>
-    <ul class="bank" id="bankList"></ul>
-    <form id="bankForm" class="inl" style="margin-top:10px" autocomplete="off">
-      <input id="bankText" placeholder="משימה חדשה לבנק, בעברית" required>
-      <button class="btn" type="submit">הוסף</button>
+  <section id="vHome" class="hide">
+    <h2>חלקות ובדיקה אחרונה</h2>
+    <ul class="list" id="homeList"></ul>
+  </section>
+
+  <section id="vAdd" class="hide">
+    <h2>הוסף חלקה</h2>
+    <form id="addForm" class="card" autocomplete="off">
+      <label for="pName">שם החלקה</label>
+      <input id="pName" required maxlength="60">
+      <label for="pCrop">גידול</label>
+      <select id="pCrop">
+        <option>תפוח אדמה</option>
+        <option>כותנה</option>
+        <option>בצל</option>
+        <option value="__other">אחר...</option>
+      </select>
+      <input id="pCropOther" class="hide" placeholder="שם הגידול" maxlength="40" style="margin-top:8px">
+      <div class="row"><button class="btn" type="submit" id="addBtn">הוסף</button></div>
+      <div id="addMsg" class="msg"></div>
     </form>
-    <div id="bankMsg" class="msg"></div>
   </section>
 
-  <section id="cropSec" class="hide">
-    <h2>גידולים ותקופות השקיה</h2>
-    <div class="crow chead"><span>גידול</span><span>השקיה מ-</span><span>עד</span><span></span></div>
-    <div id="cropChips"></div>
-    <form id="cropForm" class="inl" autocomplete="off">
-      <input id="cropNew" placeholder="גידול חדש" required>
-      <button class="btn" type="submit">הוסף</button>
+  <section id="vCheck" class="hide">
+    <h2>סמן בדיקות</h2>
+    <form id="chkForm" class="card">
+      <label for="cDate">תאריך הבדיקה</label>
+      <input type="date" id="cDate" required>
+      <label>אילו חלקות נבדקו</label>
+      <ul class="list" id="chkList"></ul>
+      <div class="row"><button class="btn" type="submit" id="chkBtn">שמור בדיקות</button></div>
+      <div id="chkMsg" class="msg"></div>
     </form>
-    <div id="cropMsg" class="msg"></div>
-  </section>
-
-  <section id="taskSec">
-    <h2>משימות <span class="count" id="cntOpen"></span></h2>
-    <div class="bar" style="padding:0 0 10px" role="group" aria-label="סינון">
-      <button class="chip small" data-f="open" aria-pressed="true">פתוחות</button>
-      <button class="chip small" data-f="new" aria-pressed="false">חדשות</button>
-      <button class="chip small" data-f="started" aria-pressed="false">בעבודה</button>
-      <button class="chip small" data-f="done" aria-pressed="false">בוצעו</button>
-      <select id="fWorker" style="width:auto;min-width:140px"><option value="">כל הפועלים</option></select>
-    </div>
-    <ul class="list" id="mTasks"></ul>
-  </section>
-
-  <section id="workerSec">
-    <h2>פועלים</h2>
-    <div id="wList"></div>
-    <details id="wAddBox">
-      <summary>הוסף פועל</summary>
-      <form id="wForm" autocomplete="off">
-        <div class="row">
-          <div><label for="wName">שם</label><input id="wName" required></div>
-          <div><label for="wCode">קוד כניסה (4 ספרות)</label><input id="wCode" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div>
-          <div><label for="wLang">שפה</label><select id="wLang"><option value="th">ไทย תאילנדית</option><option value="he">עברית</option><option value="en">English</option></select></div>
-        </div>
-        <div class="acts"><button class="btn" type="submit">הוסף</button></div>
-        <div id="wMsg" class="msg"></div>
-      </form>
-    </details>
-  </section>
-
-  <section class="imp">
-    <details id="impBox">
-      <summary>ייבוא נתונים מגרסת הניסיון</summary>
-      <p class="msg">בחר את קובץ הנתונים שקיבלת מ-Claude. הייבוא מוסיף את הפועלים, המשימות, הסימונים, הבנק, הגידולים ובדיקות ההשקיה.</p>
-      <input type="file" id="impFile" accept="application/json,.json">
-      <div class="acts"><button class="btn" id="impGo" type="button">ייבא</button></div>
-      <div id="impMsg" class="msg"></div>
-    </details>
   </section>
 </main>
 
-<!-- ============ WORKER ============ -->
-<main id="vWorker" class="hide">
-  <div id="wLangPick">
-    <h2 style="text-align:center" id="wtChoose">เลือกภาษา · בחר שפה · Choose language</h2>
-    <div class="langs" role="group">
-      <button data-lang="th" lang="th">ไทย</button>
-      <button data-lang="he" lang="he">עברית</button>
-      <button data-lang="en" lang="en">English</button>
-    </div>
-  </div>
-  <div id="wLogin" class="who hide">
-    <h2 id="wtWho"></h2>
-    <div class="wlist" id="wNames"></div>
-    <form id="wLoginForm" autocomplete="off">
-      <label for="wLoginCode" id="wtCode"></label>
-      <input id="wLoginCode" inputmode="numeric" maxlength="4">
-      <div class="acts"><button class="btn big" id="wtEnter" type="submit"></button></div>
-      <div id="wLoginMsg" class="msg"></div>
-    </form>
-  </div>
-  <div id="wHome" class="hide">
-    <div class="bar">
-      <strong class="big" id="wHello" style="flex:1"></strong>
-      <button class="chip small" id="wChangeLang"></button>
-      <button class="chip small" id="wOut"></button>
-    </div>
-    <div class="mapwrap"><div id="mapW" class="map" aria-label="map"></div></div>
-    <section>
-      <h2 id="wtMine"></h2>
-      <ul class="list" id="wTasks"></ul>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:500;min-height:44px"><input type="checkbox" id="wShowDone" style="width:22px;min-height:22px"> <span id="wtShowDone"></span></label>
-    </section>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, query, where, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-ai.js';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const D = {"orchard":[{"id":"o0","n":"אור 105","k":"plot","a":31.585115,"o":34.547593,"t":""},{"id":"o1","n":"אור 11","k":"plot","a":31.581468,"o":34.552513,"t":""},{"id":"o2","n":"אור 111","k":"plot","a":31.584322,"o":34.545668,"t":""},{"id":"o3","n":"אור 12","k":"plot","a":31.580542,"o":34.552347,"t":""},{"id":"o4","n":"אור 20","k":"plot","a":31.582374,"o":34.552828,"t":""},{"id":"o5","n":"אור 27א","k":"plot","a":31.587473,"o":34.550055,"t":""},{"id":"o6","n":"אור 29","k":"plot","a":31.588495,"o":34.551422,"t":""},{"id":"o7","n":"אור 31","k":"plot","a":31.585614,"o":34.550012,"t":""},{"id":"o8","n":"אור 8","k":"plot","a":31.582504,"o":34.556977,"t":"ליד כביש 4"},{"id":"o9","n":"אור 9","k":"plot","a":31.581402,"o":34.556087,"t":"ליד כביש 4, דרומית לאור 8"},{"id":"o10","n":"אורה 104","k":"plot","a":31.586724,"o":34.547675,"t":""},{"id":"o11","n":"אשכולית 1","k":"plot","a":31.587629,"o":34.561314,"t":"רחוק משאר הפרדס, ליד הכביש"},{"id":"o12","n":"אשכולית 106","k":"plot","a":31.584874,"o":34.546669,"t":""},{"id":"o13","n":"אשכולית 112","k":"plot","a":31.584608,"o":34.544463,"t":""},{"id":"o14","n":"לימון 117","k":"plot","a":31.586598,"o":34.542774,"t":""},{"id":"o15","n":"לימון 118","k":"plot","a":31.584648,"o":34.543675,"t":""},{"id":"o16","n":"מירב 109","k":"plot","a":31.587415,"o":34.545754,"t":""},{"id":"o17","n":"ניו הול","k":"plot","a":31.586925,"o":34.548901,"t":"בין פומלית 108 לכביש, צפונית לאור 31"},{"id":"o18","n":"סטאר רובי 28","k":"plot","a":31.58707,"o":34.552273,"t":""},{"id":"o19","n":"סמי 113","k":"plot","a":31.586438,"o":34.544949,"t":""},{"id":"o20","n":"סמי 114","k":"plot","a":31.586151,"o":34.543843,"t":""},{"id":"o21","n":"סצומה 115","k":"plot","a":31.587779,"o":34.54446,"t":""},{"id":"o22","n":"סצומה 116","k":"plot","a":31.587483,"o":34.543355,"t":""},{"id":"o23","n":"סצומה 26","k":"plot","a":31.586115,"o":34.551522,"t":""},{"id":"o24","n":"סצומה 30","k":"plot","a":31.588315,"o":34.549092,"t":""},{"id":"o25","n":"פומלו 18","k":"plot","a":31.584047,"o":34.551238,"t":""},{"id":"o26","n":"פומלו 24-25","k":"plot","a":31.58336,"o":34.549492,"t":""},{"id":"o27","n":"פומלית 108","k":"plot","a":31.587662,"o":34.546681,"t":""},{"id":"o28","n":"פומלית 22 א","k":"plot","a":31.581574,"o":34.549769,"t":""},{"id":"o29","n":"פומלית 22 דרום","k":"plot","a":31.581776,"o":34.550475,"t":""},{"id":"o30","n":"פומלית 22 צפון","k":"plot","a":31.581881,"o":34.551025,"t":""},{"id":"o31","n":"פומלית 23","k":"plot","a":31.582563,"o":34.550041,"t":""},{"id":"o32","n":"פומלית 27","k":"plot","a":31.586995,"o":34.550517,"t":""},{"id":"o33","n":"ראוסטנברג 16","k":"plot","a":31.582268,"o":34.551657,"t":""},{"id":"o34","n":"ראוסטנברג 17","k":"plot","a":31.583126,"o":34.551642,"t":""},{"id":"o35","n":"שמוטי 14","k":"plot","a":31.581929,"o":34.554334,"t":""},{"id":"o36","n":"שמוטי 15","k":"plot","a":31.580902,"o":34.553766,"t":""},{"id":"o37","n":"ראש 105-106","k":"head","a":31.584465,"o":34.547384,"t":""},{"id":"o38","n":"ראש 108-109","k":"head","a":31.587572,"o":34.546261,"t":"RTU 25; 3 צול"},{"id":"o39","n":"ראש 111","k":"head","a":31.585136,"o":34.545945,"t":"RTU 24; 3 צול"},{"id":"o40","n":"ראש 112","k":"head","a":31.584198,"o":34.545211,"t":""},{"id":"o41","n":"ראש 114-113","k":"head","a":31.586285,"o":34.54445,"t":"RTU 27; 3 צול"},{"id":"o42","n":"ראש 115-116","k":"head","a":31.587623,"o":34.543977,"t":"RTU 26; 3 צול"},{"id":"o43","n":"ראש 14","k":"head","a":31.581437,"o":34.554869,"t":""},{"id":"o44","n":"ראש 22א","k":"head","a":31.582181,"o":34.549885,"t":""},{"id":"o45","n":"ראש 26","k":"head","a":31.586912,"o":34.55145,"t":"RTU 16; 2 צול"},{"id":"o46","n":"ראש 29","k":"head","a":31.587532,"o":34.551146,"t":"RTU 15; 2 צול"},{"id":"o47","n":"ראש 30","k":"head","a":31.588681,"o":34.549589,"t":"RTU 14; 2 צול"},{"id":"o48","n":"ראש 8-9","k":"head","a":31.582528,"o":34.555699,"t":"מזין את אור 8 ואור 9"},{"id":"o49","n":"ראש ניו הול","k":"head","a":31.586041,"o":34.548976,"t":"RTU 19; 3 צול"},{"id":"o50","n":"ראש פומלו 18","k":"head","a":31.584287,"o":34.551713,"t":""},{"id":"o51","n":"ראש פומלו 24-25","k":"head","a":31.583751,"o":34.550334,"t":""},{"id":"o52","n":"ראש ראשון","k":"head","a":31.58541,"o":34.547048,"t":"3 צול"},{"id":"o53","n":"ראש שני","k":"head","a":31.584926,"o":34.544966,"t":"RTU 28; 3 צול"},{"id":"o54","n":"באר בית","k":"well","a":31.586136,"o":34.556268,"t":"באר (מקור המים); 6 צול; תחילת הקו הראשי"},{"id":"o55","n":"קו 0","k":"main","a":31.584281,"o":34.55438,"t":"קו ראשי כחול ליד בית האריזה, מוביל לכל הפרדס"},{"id":"o56","n":"קו 1","k":"main","a":31.582714,"o":34.555854,"t":"נקודת תצוגה; קטע ארוך ליד בית האריזה"},{"id":"o57","n":"קו 1 (קטע שני)","k":"main","a":31.581773,"o":34.554494,"t":"נקודת תצוגה; ליד שמוטי 14-15"},{"id":"o58","n":"קו 2 (קטע 1)","k":"main","a":31.583687,"o":34.553033,"t":"ליד בית האריזה"},{"id":"o59","n":"קו 2 (קטע 2)","k":"main","a":31.583569,"o":34.551953,"t":"בין פומלו 18 לראוסטנברג 17"},{"id":"o60","n":"קו 2 (קטע 3)","k":"main","a":31.585588,"o":34.550971,"t":"לאורך סצומה 26"},{"id":"o61","n":"קו 2 (קטע 4)","k":"main","a":31.585848,"o":34.547846,"t":"קו כחול מערבה מאורה 104 לאורך 105 ו-111"},{"id":"o62","n":"קו 2.1","k":"main","a":31.582481,"o":34.550646,"t":"נקודת תצוגה ליד הקו"},{"id":"o63","n":"קו 2.2","k":"main","a":31.584021,"o":34.551065,"t":"חוצה את פומלו 18"},{"id":"o64","n":"קו 2.3","k":"main","a":31.585437,"o":34.546981,"t":""},{"id":"o65","n":"קו 2.4","k":"main","a":31.586254,"o":34.544437,"t":"קו ירוק לאורך סצומה 115, סמי 114 וסמי 113"},{"id":"o66","n":"קו 2.5","k":"main","a":31.587223,"o":34.551325,"t":"קו ירוק בין פומלית 27 לסטאר רובי 28 צפונה לאור 29"},{"id":"o67","n":"מחלק 1","k":"dist","a":31.587654,"o":34.560804,"t":"אשכולית 1"},{"id":"o68","n":"מחלק 104","k":"dist","a":31.586939,"o":34.547968,"t":"לאורך אורה 104"},{"id":"o69","n":"מחלק 105","k":"dist","a":31.584492,"o":34.547454,"t":"לאורך אור 105"},{"id":"o70","n":"מחלק 108","k":"dist","a":31.587599,"o":34.546235,"t":"בין מירב 109 לפומלית 108"},{"id":"o71","n":"מחלק 109","k":"dist","a":31.58753,"o":34.546181,"t":""},{"id":"o72","n":"מחלק 11","k":"dist","a":31.581324,"o":34.552969,"t":"אור 11"},{"id":"o73","n":"מחלק 115","k":"dist","a":31.587642,"o":34.54399,"t":"בין סצומה 115 לסצומה 116"},{"id":"o74","n":"מחלק 116","k":"dist","a":31.587594,"o":34.54381,"t":"בתוך סצומה 116"},{"id":"o75","n":"מחלק 117","k":"dist","a":31.586205,"o":34.544489,"t":"לאורך לימון 117 (הנקודה היא מרכז התצוגה)"},{"id":"o76","n":"מחלק 12","k":"dist","a":31.581153,"o":34.552466,"t":"אור 12"},{"id":"o77","n":"מחלק 14","k":"dist","a":31.581661,"o":34.554653,"t":"שמוטי 14"},{"id":"o78","n":"מחלק 15","k":"dist","a":31.581222,"o":34.553746,"t":"שמוטי 15"},{"id":"o79","n":"מחלק 16","k":"dist","a":31.582669,"o":34.551663,"t":"ראוסטנברג 16"},{"id":"o80","n":"מחלק 17","k":"dist","a":31.582849,"o":34.55206,"t":"ראוסטנברג 17"},{"id":"o81","n":"מחלק 18","k":"dist","a":31.584281,"o":34.551724,"t":"בתוך פומלו 18"},{"id":"o82","n":"מחלק 20","k":"dist","a":31.582825,"o":34.552595,"t":"בראש אור 20"},{"id":"o83","n":"מחלק 22 דרום","k":"dist","a":31.581985,"o":34.550421,"t":"בתוך פומלית 22 דרום"},{"id":"o84","n":"מחלק 23","k":"dist","a":31.582992,"o":34.550375,"t":"בתוך פומלית 23"},{"id":"o85","n":"מחלק 23 (שני)","k":"dist","a":31.582195,"o":34.550689,"t":"נמצא בתוך פומלית 22 צפון; אולי שם שגוי במפה"},{"id":"o86","n":"מחלק 23א","k":"dist","a":31.58205,"o":34.549599,"t":"בתוך פומלית 22 א"},{"id":"o87","n":"מחלק 26 דרום","k":"dist","a":31.586646,"o":34.550966,"t":"בתוך סצומה 26"},{"id":"o88","n":"מחלק 26 צפון","k":"dist","a":31.586151,"o":34.551034,"t":"בתוך סצומה 26"},{"id":"o89","n":"מחלק 28.1","k":"dist","a":31.587174,"o":34.552079,"t":"נקודת תצוגה; בתוך סטאר רובי 28"},{"id":"o90","n":"מחלק 28.2","k":"dist","a":31.58724,"o":34.552071,"t":"בתוך סטאר רובי 28"},{"id":"o91","n":"מחלק 29","k":"dist","a":31.588345,"o":34.551374,"t":"בתוך אור 29"},{"id":"o92","n":"מחלק 30","k":"dist","a":31.58869,"o":34.549605,"t":""},{"id":"o93","n":"מחלק 31","k":"dist","a":31.586054,"o":34.549057,"t":""},{"id":"o94","n":"מחלק 8","k":"dist","a":31.582171,"o":34.556355,"t":"מראש 8-9 לאור 8"},{"id":"o95","n":"מחלק ניו הול 101-103","k":"dist","a":31.586986,"o":34.548376,"t":"בתוך חלקת ניו הול"},{"id":"o96","n":"קו 46","k":"dist","a":31.582228,"o":34.55614,"t":"קו דק מראש 8-9 לאור 9"}],"fields":[{"id":"f0","n":"300","k":"plot","a":31.598844,"o":34.578821,"t":"גירגיה מזרח צפון"},{"id":"f1","n":"301","k":"plot","a":31.593494,"o":34.57635,"t":"גירגיה מזרח דרום"},{"id":"f2","n":"302","k":"plot","a":31.597009,"o":34.576224,"t":"בית גירגיה מרכז כותנה 2025"},{"id":"f3","n":"303","k":"plot","a":31.59853,"o":34.575459,"t":""},{"id":"f4","n":"304","k":"plot","a":31.597091,"o":34.573577,"t":""},{"id":"f5","n":"305","k":"plot","a":31.588457,"o":34.581518,"t":"חיטה 2025"},{"id":"f6","n":"306","k":"plot","a":31.589001,"o":34.578857,"t":""},{"id":"f7","n":"307","k":"plot","a":31.589736,"o":34.576781,"t":"חיטה 2025"},{"id":"f8","n":"308","k":"plot","a":31.590102,"o":34.574209,"t":""},{"id":"f9","n":"309","k":"plot","a":31.589488,"o":34.570679,"t":"כותנה 2025; נקודה בקצה החלקה, לא מרכז"},{"id":"f10","n":"310","k":"plot","a":31.588814,"o":34.568436,"t":"כותנה 2025"},{"id":"f11","n":"311","k":"plot","a":31.586284,"o":34.575679,"t":""},{"id":"f12","n":"312","k":"plot","a":31.587107,"o":34.572333,"t":""},{"id":"f13","n":"313","k":"plot","a":31.586706,"o":34.568941,"t":""},{"id":"f14","n":"314","k":"plot","a":31.589601,"o":34.566761,"t":""},{"id":"f15","n":"315","k":"plot","a":31.594283,"o":34.56975,"t":"שעורה"},{"id":"f16","n":"316","k":"plot","a":31.593892,"o":34.567444,"t":"שעורה"},{"id":"f17","n":"401","k":"plot","a":31.577508,"o":34.573064,"t":""},{"id":"f18","n":"402","k":"plot","a":31.575803,"o":34.571388,"t":""},{"id":"f19","n":"403","k":"plot","a":31.572747,"o":34.569748,"t":""},{"id":"f20","n":"404","k":"plot","a":31.576149,"o":34.567392,"t":""},{"id":"f21","n":"405","k":"plot","a":31.576037,"o":34.564369,"t":""},{"id":"f22","n":"406","k":"plot","a":31.57784,"o":34.564789,"t":""},{"id":"f23","n":"407","k":"plot","a":31.578203,"o":34.562404,"t":""},{"id":"f24","n":"408","k":"plot","a":31.583518,"o":34.565516,"t":"שעורה"},{"id":"f25","n":"409","k":"plot","a":31.583429,"o":34.563899,"t":""},{"id":"f26","n":"410","k":"plot","a":31.578756,"o":34.56079,"t":""},{"id":"f27","n":"411","k":"plot","a":31.582144,"o":34.560984,"t":""},{"id":"f28","n":"412","k":"plot","a":31.583244,"o":34.560023,"t":""},{"id":"f29","n":"413","k":"plot","a":31.578303,"o":34.557713,"t":"כותנה 2025"},{"id":"f30","n":"414","k":"plot","a":31.568513,"o":34.567111,"t":""},{"id":"f31","n":"415","k":"plot","a":31.568958,"o":34.566034,"t":""},{"id":"f32","n":"416","k":"plot","a":31.571551,"o":34.565277,"t":""},{"id":"f33","n":"417","k":"plot","a":31.567547,"o":34.56222,"t":""},{"id":"f34","n":"418","k":"plot","a":31.569975,"o":34.562377,"t":""},{"id":"f35","n":"419","k":"plot","a":31.569986,"o":34.560365,"t":""},{"id":"f36","n":"420","k":"plot","a":31.568915,"o":34.554557,"t":"נקודה בפינת החלקה, לא מרכז"},{"id":"f37","n":"421","k":"plot","a":31.570525,"o":34.555146,"t":""},{"id":"f38","n":"422","k":"plot","a":31.575737,"o":34.557688,"t":"חיטה 2025; נקודה בקצה החלקה, לא מרכז"},{"id":"f39","n":"423","k":"plot","a":31.572624,"o":34.553128,"t":"כותנה2025"},{"id":"f40","n":"501","k":"plot","a":31.579141,"o":34.55242,"t":""},{"id":"f41","n":"502","k":"plot","a":31.57444,"o":34.55133,"t":""},{"id":"f42","n":"503","k":"plot","a":31.577846,"o":34.549219,"t":""},{"id":"f43","n":"504","k":"plot","a":31.578937,"o":34.546829,"t":""},{"id":"f44","n":"505","k":"plot","a":31.589383,"o":34.544891,"t":""},{"id":"f45","n":"506","k":"plot","a":31.592338,"o":34.544136,"t":""},{"id":"f46","n":"507","k":"plot","a":31.589713,"o":34.548602,"t":""},{"id":"f47","n":"508","k":"plot","a":31.592765,"o":34.548645,"t":"חיטה שעורה מעורב"},{"id":"f48","n":"509","k":"plot","a":31.591908,"o":34.552806,"t":""},{"id":"f49","n":"510","k":"plot","a":31.594955,"o":34.558532,"t":""},{"id":"f50","n":"520","k":"plot","a":31.585032,"o":34.55971,"t":"פוליגון צר מאוד, פס דק לאורך כביש 4"},{"id":"f51","n":"521 מערב","k":"plot","a":31.580118,"o":34.552722,"t":"שם כפול במפה: יש שתי חלקות בשם 521 (זו המערבית, ליד נחל עובד)"},{"id":"f52","n":"521 מזרח","k":"plot","a":31.580686,"o":34.554885,"t":"שם כפול במפה: יש שתי חלקות בשם 521 (זו המזרחית, ליד כביש 4)"},{"id":"f53","n":"551","k":"plot","a":31.644168,"o":34.634498,"t":""},{"id":"f54","n":"552","k":"plot","a":31.646073,"o":34.639479,"t":""},{"id":"f55","n":"553 מזרח","k":"plot","a":31.64842,"o":34.645832,"t":"שם כפול במפה: יש שתי חלקות בשם 553 (זו המזרחית, משולש קטן ליד נחל גאה)"},{"id":"f56","n":"553 מערב","k":"plot","a":31.651094,"o":34.641284,"t":"שם כפול במפה: יש שתי חלקות בשם 553 (זו המערבית, ליד מבנה חקלאי)"},{"id":"f57","n":"554","k":"plot","a":31.65221,"o":34.648621,"t":""},{"id":"f58","n":"555","k":"plot","a":31.653395,"o":34.644781,"t":""},{"id":"f59","n":"556","k":"plot","a":31.650402,"o":34.646485,"t":""},{"id":"f60","n":"557","k":"plot","a":31.653522,"o":34.640922,"t":""},{"id":"f61","n":"558","k":"plot","a":31.656457,"o":34.642089,"t":""},{"id":"f62","n":"600","k":"plot","a":31.474319,"o":34.785339,"t":""},{"id":"f63","n":"640","k":"plot","a":31.616439,"o":34.581554,"t":""},{"id":"f64","n":"650 רענן פומלית דרום","k":"plot","a":31.633223,"o":34.590798,"t":"השם במפה כולל תיאור מקום"},{"id":"f65","n":"660","k":"plot","a":31.545462,"o":34.713544,"t":""},{"id":"f66","n":"661","k":"plot","a":31.54366,"o":34.71716,"t":""},{"id":"f67","n":"700","k":"plot","a":31.466045,"o":34.783472,"t":""},{"id":"f68","n":"901","k":"plot","a":31.474475,"o":34.791308,"t":""},{"id":"f69","n":"902","k":"plot","a":31.466154,"o":34.791416,"t":""},{"id":"f70","n":"903","k":"plot","a":31.468055,"o":34.787316,"t":""},{"id":"f71","n":"904","k":"plot","a":31.46003,"o":34.79164,"t":""},{"id":"f72","n":"905","k":"plot","a":31.484793,"o":34.781121,"t":""},{"id":"f73","n":"906","k":"plot","a":31.47863,"o":34.779569,"t":""}]};
-const READY = !!(CFG && CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId);
-const app = READY ? initializeApp(CFG.firebase) : null;
-if (app && CFG.recaptchaSiteKey) { try { initializeAppCheck(app, {provider:new ReCaptchaEnterpriseProvider(CFG.recaptchaSiteKey), isTokenAutoRefreshEnabled:true}); } catch(e) {} }
-const auth = app ? getAuth(app) : null;
-let fdb = null;
-if (app) { try { fdb = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); } catch(e) { fdb = initializeFirestore(app, {}); } }
-let UNSUB = [];
-const wrapQ = s => ({docs: s.docs.map(d => ({id:d.id, data:() => d.data()})), metadata:{fromCache:s.metadata.fromCache}});
-const wrapD = s => ({id:s.id, exists:s.exists(), data:() => s.data(), metadata:{fromCache:s.metadata.fromCache}});
-const fbDb = {
-  collection: (c, ...w) => ({ onSnapshot: (cb, err) => { const u = onSnapshot(w.length ? query(collection(fdb, c), ...w) : collection(fdb, c), s => cb(wrapQ(s)), err); UNSUB.push(u); return u; } }),
-  doc: p => { const r = doc(fdb, p); return {
-    onSnapshot: (cb, err) => { const u = onSnapshot(r, s => cb(wrapD(s)), err); UNSUB.push(u); return u; },
-    set: v => setDoc(r, v), update: v => updateDoc(r, v), delete: () => deleteDoc(r), get: async () => wrapD(await getDoc(r)) }; }
-};
-let USER = null;
-const AREAS = {orchard:'פרדס', fields:'גד"ש'};
-const KIND = {plot:'חלקה',head:'ראש',main:'קו ראשי',dist:'מחלק',well:'באר',other:'סימון'};
-const COLOR = {plot:'#3d8b3d',main:'#0c3d75',dist:'#5aa9e6',well:'#7a4fb3'};
-const T = {
-  he:{who:'מי אתה?',code:'קוד כניסה',enter:'כניסה',bad:'הקוד לא נכון',mine:'המשימות שלי',none:'אין משימות כרגע',start:'התחלתי',done:'סיימתי',nav:'ניווט ב-Waze',gmaps:'Google Maps',due:'עד',st_new:'חדשה',st_started:'בעבודה',st_done:'בוצעה',out:'יציאה',lang:'שפה',hello:'שלום',notr:'עדיין לא תורגם, מוצג בעברית',showDone:'להציג גם משימות שבוצעו',pick:'בחר את השם שלך',nodb:'אין חיבור לנתונים',undo:'החזר לבעבודה'},
-  th:{who:'คุณคือใคร?',code:'รหัสเข้าใช้',enter:'เข้าสู่ระบบ',bad:'รหัสไม่ถูกต้อง',mine:'งานของฉัน',none:'ตอนนี้ไม่มีงาน',start:'เริ่มงานแล้ว',done:'เสร็จแล้ว',nav:'นำทางด้วย Waze',gmaps:'Google Maps',due:'ภายใน',st_new:'งานใหม่',st_started:'กำลังทำ',st_done:'เสร็จแล้ว',out:'ออกจากระบบ',lang:'ภาษา',hello:'สวัสดี',notr:'ยังไม่ได้แปล แสดงเป็นภาษาฮีบรู',showDone:'แสดงงานที่เสร็จแล้วด้วย',pick:'เลือกชื่อของคุณ',nodb:'เชื่อมต่อข้อมูลไม่ได้',undo:'กลับไปกำลังทำ'},
-  en:{who:'Who are you?',code:'Login code',enter:'Log in',bad:'Wrong code',mine:'My tasks',none:'No tasks right now',start:'Started',done:'Done',nav:'Navigate with Waze',gmaps:'Google Maps',due:'By',st_new:'New',st_started:'In progress',st_done:'Done',out:'Log out',lang:'Language',hello:'Hello',notr:'Not translated yet, shown in Hebrew',showDone:'Show finished tasks too',pick:'Pick your name',nodb:'No data connection',undo:'Back to in progress'}
-};
+const APP_VER = '23.12-a';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const DEFAULT_CROPS = ['חיטה','שעורה','כותנה','תפו"א','תירס','חמניות','אבטיח','בור'];
-const S = {logins:[], checks:[], periods:{}, periodsReady:false, irr:false, bank:[], crops:{}, cropList:null, cropListReady:false, tasks:[], workers:[], marks:[], area:'orchard', sel:null, filt:'open', fWorker:'', mode:null, pts:[], loaded:false};
-let db = null, sample = null;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fmtDate = s => { const [y,m,d] = String(s).split('-'); return d && m ? Number(d) + '.' + Number(m) + '.' + y : s; };
+const daysAgo = s => Math.round((new Date(today()) - new Date(s)) / 86400000);
+const agoTxt = n => n <= 0 ? 'היום' : n === 1 ? 'אתמול' : 'לפני ' + n + ' ימים';
 
-/* ---------- items ---------- */
-function allItems(){
-  const out = [];
-  for (const area of ['orchard','fields']) for (const it of D[area]) out.push({...it, area});
-  for (const m of S.marks) {
-    const p = m.pts && m.pts[0]; if (!p) continue;
-    out.push({id:'m:'+m.id, mid:m.id, n:m.name, k:m.kind, area:m.area, a:p[0], o:p[1], pts:m.pts, mark:true, t:'סימון שלנו'});
-  }
-  return out;
+const READY = !!(CFG && CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId);
+const app = READY ? initializeApp(CFG.firebase) : null;
+const auth = app ? getAuth(app) : null;
+let db = null;
+if (app) { try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); } catch(e) { db = initializeFirestore(app, {}); } }
+
+// plots live in the "crops" collection: {name, crop, kind:'plot', createdAt}; checks in "checks": {plotId, plotName, date, at}
+const S = {user:null, plots:[], checks:[], loaded:false, view:'home'};
+let unsub = [];
+
+function banner(t, err){ const b = $('banner'); b.textContent = t || ''; b.classList.toggle('hide', !t); b.classList.toggle('err', !!err); }
+
+/* ---------- drawer ---------- */
+function openMenu(o){ $('drawer').classList.toggle('hide', !o); $('scrim').classList.toggle('hide', !o); $('menuBtn').setAttribute('aria-expanded', o); }
+$('menuBtn').addEventListener('click', () => openMenu($('drawer').classList.contains('hide')));
+$('scrim').addEventListener('click', () => openMenu(false));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { show(b.dataset.go); openMenu(false); }));
+addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false); });
+
+function show(v){
+  S.view = v;
+  const signed = !!S.user;
+  $('login').classList.toggle('hide', signed);
+  $('vHome').classList.toggle('hide', !signed || v !== 'home');
+  $('vAdd').classList.toggle('hide', !signed || v !== 'add');
+  $('vCheck').classList.toggle('hide', !signed || v !== 'check');
+  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v));
+  if (v === 'check') { if (!$('cDate').value) $('cDate').value = today(); $('cDate').max = today(); renderCheck(); }
+  if (v === 'add') setTimeout(() => $('pName').focus(), 50);
+  scrollTo(0, 0);
 }
-let ITEMS = allItems(), BYID = {};
-function reindex(){ ITEMS = allItems(); BYID = {}; for (const i of ITEMS) BYID[i.id] = i; }
-reindex();
-const lbl = k => k==='plot' ? 'lbl lbl-plot' : k==='head'||k==='well' ? 'lbl lbl-head' : 'lbl lbl-line';
 
-/* ---------- maps ---------- */
-function makeMap(el){
-  const sat = !!(CFG && CFG.arcgisKey);
-  const m = L.map(el, {attributionControl:sat, zoomSnap:.5, maxZoom:20, minZoom:10, center:[31.5845,34.55], zoom:16});
-  if (sat) { m.attributionControl.setPrefix(false); L.tileLayer('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=' + encodeURIComponent(CFG.arcgisKey), {maxZoom:20, maxNativeZoom:19, attribution:'Powered by Esri | Esri, Maxar, Earthstar Geographics'}).addTo(m); el.classList.add('sat'); }
-  const setZ = () => { const z = m.getZoom(); el.classList.toggle('z1', z>=15.5); el.classList.toggle('z2', z>=17); el.classList.toggle('z3', z>=18); };
-  m.on('zoomend', setZ); setZ();
+/* ---------- data ---------- */
+function lastByPlot(){
+  const m = {};
+  for (const c of S.checks) if (c.plotId && c.date && (!m[c.plotId] || c.date > m[c.plotId])) m[c.plotId] = c.date;
   return m;
 }
-function drawItem(layer, it, onClick, faint){
-  let mk;
-  const op = faint ? .35 : 1;
-  if (it.mark && it.pts.length > 1) {
-    mk = L.featureGroup([L.polyline(it.pts, {color:'#f08a1c', weight:5, opacity:op}), L.circleMarker(it.pts[0], {radius:6, color:'#fff', weight:2, fillColor:'#f08a1c', fillOpacity:op})]);
-  } else if (it.k==='head' || it.mark) {
-    const bg = it.mark ? '#f08a1c' : '#1f6fb2';
-    mk = L.marker([it.a,it.o], {icon:L.divIcon({className:'', html:'<div class="hd" style="background:'+bg+';opacity:'+op+'"></div>', iconSize:[14,14], iconAnchor:[7,7]})});
-  } else {
-    const r = it.k==='plot' ? 9 : it.k==='well' ? 8 : 5;
-    mk = L.circleMarker([it.a,it.o], {radius:r, color:'#fff', weight:it.k==='plot'?2:1, fillColor:COLOR[it.k]||'#888', fillOpacity:op*.9, opacity:op});
-  }
-  if (!faint) mk.bindTooltip(esc(it.n + (S.crops[it.id] ? ' · ' + S.crops[it.id] : '')), {permanent:true, direction:'top', offset:[0,-6], className:lbl(it.mark?'head':it.k)});
-  if (onClick) mk.on('click', e => { L.DomEvent.stopPropagation(e); onClick(it); });
-  mk.addTo(layer);
-  return mk;
+function renderHome(){
+  const last = lastByPlot();
+  const list = S.plots.map(p => ({...p, last:last[p.id] || ''}))
+    .sort((a,b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || a.last.localeCompare(b.last) || a.name.localeCompare(b.name, 'he'));
+  $('homeList').innerHTML = list.length ? list.map(p =>
+    '<li><div><div class="nm">' + esc(p.name) + '</div><div class="sub">' + esc(p.crop) + '</div></div>' +
+    '<div class="when">' + (p.last ? esc(fmtDate(p.last)) + '<div class="sub">' + esc(agoTxt(daysAgo(p.last))) + '</div>' : '<span class="sub">עוד לא נבדקה</span>') + '</div></li>'
+  ).join('') : '<li class="sub">' + (S.loaded ? 'עוד אין חלקות. פתח את התפריט ⋮ ובחר "הוסף חלקה".' : 'טוען...') + '</li>';
 }
-function boundsOf(list){ return L.latLngBounds(list.map(i => [i.a, i.o])); }
-function areaBounds(area){
-  let list = ITEMS.filter(i => i.area===area);
-  if (area==='fields') list = list.filter(i => i.o < 34.6 && i.a < 31.61); // main block near Yad Mordechai; search finds the far plots
-  return boundsOf(list).pad(.08);
+function renderCheck(){
+  const picked = new Set([...document.querySelectorAll('#chkList input:checked')].map(i => i.value));
+  const list = [...S.plots].sort((a,b) => a.name.localeCompare(b.name, 'he'));
+  $('chkList').innerHTML = list.length ? list.map(p =>
+    '<li><label class="chk"><input type="checkbox" value="' + esc(p.id) + '"' + (picked.has(p.id) ? ' checked' : '') + '><span><span class="nm">' + esc(p.name) + '</span> <span class="sub">' + esc(p.crop) + '</span></span></label></li>'
+  ).join('') : '<li class="sub">עוד אין חלקות. קודם הוסף חלקה.</li>';
 }
-
-/* ---------- db ---------- */
-function banner(t, err){ if (err) S.dbFail = true; const b = $('dbBanner'); b.textContent = t; b.classList.toggle('hide', !t); b.classList.toggle('err', !!err); }
-function stopSubs(){ for (const u of UNSUB) { try { u(); } catch(_) {} } UNSUB = []; }
-let loadTimer = null;
-function resetState(){
-  Object.assign(S, {checks:[], periods:{}, periodsReady:false, bank:[], crops:{}, cropList:null, cropListReady:false, tasks:[], workers:[], logins:[], marks:[], loaded:false, dbFail:false});
-  reindex();
-}
-function denied(e){ return e && /permission/i.test(String(e.code || e.message || e)); }
-function resub(){
-  stopSubs(); resetState(); clearTimeout(loadTimer); banner('');
-  const w = location.hash === '#worker';
-  renderAuth();
-  if (!READY) { banner('האתר עוד לא מחובר ל-Firebase: צריך למלא את קובץ ההגדרות config.js.', true); rerenderAll(); return; }
-  if (!USER) {
-    if (w) signInAnonymously(auth).catch(() => banner(tw('nodb'), true));
-    rerenderAll(); return;
-  }
-  db = fbDb;
-  loadTimer = setTimeout(() => { if (!S.loaded) banner('הנתונים עוד לא נטענו. אם זה נמשך, ייתכן שאין קליטה.'); }, 10000);
-  if (w) startWorkerSubs(); else if (!USER.isAnonymous) startManagerSubs();
-  rerenderAll();
-}
-function rerenderAll(){ reindex(); drawBase(); drawTaskPins(); renderTasks(); renderWorkers(); renderBank(); renderCrops(); renderIrr(); renderWorkerView(); }
-function onLoaded(snap){ if (!snap.metadata.fromCache) { S.loaded = true; clearTimeout(loadTimer); if (!S.dbFail) banner(''); } }
-function startManagerSubs(){
-  const fail = e => { clearTimeout(loadTimer); banner(denied(e) ? 'החשבון ' + (USER && USER.email || '') + ' לא מורשה לנהל את האתר. התחבר עם חשבון המנהל.' : 'החיבור לנתונים נפסק. רענן את הדף כדי לנסות שוב.', true); };
-  const sub = (col, key, after) => db.collection(col).onSnapshot(snap => {
-    S[key] = snap.docs.map(d => ({id:d.id, ...d.data()}));
-    onLoaded(snap); after();
-  }, fail);
-  sub('workers', 'workers', () => { renderWorkers(); });
-  sub('logins', 'logins', () => { renderWorkers(); });
-  sub('bank', 'bank', () => { renderBank(); });
-  sub('checks', 'checks', () => { renderIrr(); });
-  db.doc('settings/irrigation').onSnapshot(snap => { if (!snap.metadata.fromCache) S.periodsReady = true; const v = snap.exists ? snap.data() : null; S.periods = v && v.periods && typeof v.periods === 'object' ? v.periods : {}; renderCrops(); renderIrr(); }, () => {});
-  db.collection('crops').onSnapshot(snap => { const c = {}; for (const d of snap.docs) { const v = d.data(); if (v && v.crop) c[d.id] = String(v.crop); } S.crops = c; drawBase(); renderCrops(); renderIrr(); }, () => {});
-  db.doc('settings/crops').onSnapshot(snap => { if (!snap.metadata.fromCache) S.cropListReady = true; const v = snap.exists ? snap.data() : null; S.cropList = v && Array.isArray(v.list) ? v.list.map(String) : null; renderCrops(); renderIrr(); }, () => {});
-  sub('marks', 'marks', () => { reindex(); drawBase(); });
-  sub('tasks', 'tasks', () => { renderTasks(); renderWorkers(); drawTaskPins(); if (S.sel) showSel(BYID[S.sel.id] || S.sel); });
-}
-function startWorkerSubs(){
-  db.collection('workers').onSnapshot(snap => {
-    S.workers = snap.docs.map(d => ({id:d.id, ...d.data()}));
-    onLoaded(snap); renderWorkerView();
-  }, () => { clearTimeout(loadTimer); banner(tw('nodb'), true); renderWorkerView(); });
-  if (W.wid) db.collection('tasks', where('workerId', '==', W.wid)).onSnapshot(snap => {
-    S.tasks = snap.docs.map(d => ({id:d.id, ...d.data()}));
-    renderWorkerView();
-  }, e => { if (denied(e)) { W.wid = ''; ls.set('ft-worker', null); } renderWorkerView(); });
-}
-const APP_VER = '18.12-b';
-const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(what + ' timeout'), {code:'timeout'})), ms))]);
-const MODELS = (CFG && CFG.models && CFG.models.length) ? CFG.models : ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
-function startSample(){
-  if (!app) return;
-  try {
-    const ai = getAI(app, {backend: new GoogleAIBackend()});
-    sample = { json: async (prompt) => {
-      let last = null;
-      for (const m of MODELS) {
-        try {
-          const model = getGenerativeModel(ai, {model:m, generationConfig:{responseMimeType:'application/json', temperature:0.2}});
-          const r = await withTimeout(model.generateContent(prompt), 25000, m);
-          return JSON.parse(r.response.text());
-        } catch(e) { last = e; console.error('Translation failed with', m, e); if (/app-check|appCheck|401|403|permission/i.test(String(e && (e.code || e.message)))) break; }
-      }
-      throw last;
-    } };
-  } catch(e) { sample = null; }
+function stopSubs(){ for (const u of unsub) { try { u(); } catch(_) {} } unsub = []; }
+function startSubs(){
+  stopSubs(); S.loaded = false;
+  const fail = e => banner(/permission/i.test(String(e && (e.code || e.message))) ? 'החשבון הזה לא מורשה. התחבר עם חשבון המנהל.' : 'החיבור לנתונים נפסק. רענן את הדף.', true);
+  unsub.push(onSnapshot(collection(db, 'crops'), s => {
+    S.plots = s.docs.map(d => ({id:d.id, ...d.data()})).filter(p => p.kind === 'plot' && p.name);
+    if (!s.metadata.fromCache) S.loaded = true;
+    renderHome(); if (S.view === 'check') renderCheck();
+  }, fail));
+  unsub.push(onSnapshot(collection(db, 'checks'), s => {
+    S.checks = s.docs.map(d => ({id:d.id, ...d.data()}));
+    renderHome();
+  }, fail));
 }
 
 /* ---------- auth ---------- */
-function renderAuth(){
-  const g = !!(USER && !USER.isAnonymous);
-  $('vManager').classList.toggle('noauth', !g);
-  $('authBox').classList.toggle('mini', g);
-  $('authTxt').textContent = (g ? 'מחובר כמנהל: ' + (USER.email || USER.displayName || '') : 'כניסת מנהל: התחבר עם חשבון הגוגל שלך.') + ' · גרסה ' + APP_VER;
-  $('authIn').classList.toggle('hide', g || !READY);
-  $('authOut').classList.toggle('hide', !g);
-}
-$('authIn').addEventListener('click', async () => {
+$('inBtn').addEventListener('click', async () => {
   const p = new GoogleAuthProvider();
   try { await signInWithPopup(auth, p); }
-  catch(e) { if (/popup/i.test(String(e.code))) { try { await signInWithRedirect(auth, p); } catch(_) {} } else banner('ההתחברות לא הצליחה. נסה שוב.', true); }
+  catch(e) { if (/popup/i.test(String(e.code))) { try { await signInWithRedirect(auth, p); } catch(_) {} } else $('inMsg').textContent = 'ההתחברות לא הצליחה. נסה שוב.'; }
 });
-$('authOut').addEventListener('click', () => { signOut(auth); });
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+$('outBtn').addEventListener('click', () => { openMenu(false); signOut(auth); });
 
-/* ================= MANAGER ================= */
-let mapM = null, baseM = null, pinsM = null, tmpM = null;
-function initManager(){
-  if (mapM) { mapM.invalidateSize(); return; }
-  mapM = makeMap($('mapM'));
-  baseM = L.layerGroup().addTo(mapM); pinsM = L.layerGroup().addTo(mapM); tmpM = L.layerGroup().addTo(mapM);
-  mapM.on('click', onMapClick);
-  drawBase(); drawTaskPins();
-  mapM.fitBounds(areaBounds(S.area));
-}
-function drawBase(){
-  if (!mapM) return;
-  baseM.clearLayers();
-  for (const it of ITEMS) drawItem(baseM, it, selectItem, false);
-  $('itemNames').innerHTML = ITEMS.filter(i => i.area===S.area).map(i => '<option value="'+esc(i.n)+'">').join('');
-}
-function drawTaskPins(){
-  if (!mapM) return;
-  pinsM.clearLayers();
-  const open = S.tasks.filter(t => t.status !== 'done');
-  const openHere = open.filter(t => t.area===S.area);
-  const byItem = {};
-  for (const t of open) (byItem[t.itemId] = byItem[t.itemId] || []).push(t);
-  for (const id in byItem) {
-    const t = byItem[id][0], st = byItem[id].some(x => x.status==='started') ? 'started' : '';
-    L.marker([t.lat, t.lng], {interactive:false, icon:L.divIcon({className:'', html:'<div class="pin '+st+'"><b>'+byItem[id].length+'</b></div>', iconSize:[30,30], iconAnchor:[15,34]})}).addTo(pinsM);
-  }
-  $('cntOpen').textContent = openHere.length ? '(' + openHere.length + ' פתוחות ב' + AREAS[S.area] + ')' : '';
-}
-function setArea(a){
-  S.area = a;
-  document.querySelectorAll('[data-area]').forEach(b => b.setAttribute('aria-pressed', b.dataset.area===a));
-  drawBase(); renderBank(); renderCrops(); renderTasks(); drawTaskPins(); renderIrr();
-  if (S.sel && S.sel.area !== a) { $('taskForm').classList.add('hide'); S.sel = null; }
-  if (mapM) mapM.fitBounds(areaBounds(a));
-}
-document.querySelectorAll('[data-area]').forEach(b => b.addEventListener('click', () => setArea(b.dataset.area)));
-$('search').addEventListener('change', e => {
-  const v = e.target.value.trim(); if (!v) return;
-  const it = ITEMS.find(i => i.area===S.area && i.n===v) || ITEMS.find(i => i.n===v) || ITEMS.find(i => i.area===S.area && i.n.includes(v));
-  if (it) { selectItem(it); mapM.setView([it.a, it.o], 18); e.target.value=''; }
-});
-
-function selectItem(it){
-  if (S.mode) return; // marking in progress: clicks belong to the mark tool
-  S.sel = it;
-  if (it.area !== S.area) setArea(it.area);
-  showSel(it);
-  $('taskForm').classList.remove('hide'); $('markForm').classList.add('hide');
-  $('tMsg').textContent = '';
-  $('taskForm').scrollIntoView({behavior:'smooth', block:'nearest'});
-}
-function showSel(it){
-  $('selName').textContent = it.n;
-  $('selMeta').textContent = (KIND[it.k] || '') + ' · ' + AREAS[it.area] + (it.t ? ' · ' + it.t : '');
-  const open = S.tasks.filter(t => t.itemId===it.id && t.status!=='done');
-  $('selOpen').textContent = open.length ? 'כבר יש כאן ' + open.length + ' משימות פתוחות.' : '';
-  $('mkDelete').classList.toggle('hide', !it.mark);
-  fillWorkerSelect(); fillBankSelect(); fillCropSel();
-}
-function fillWorkerSelect(){
-  const sel = $('tWorker'), cur = sel.value;
-  sel.innerHTML = S.workers.length ? S.workers.map(w => '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('') : '<option value="">אין עדיין פועלים, הוסף למטה</option>';
-  if (cur && S.workers.some(w => w.id===cur)) sel.value = cur;
-  const f = $('fWorker'), fc = f.value;
-  f.innerHTML = '<option value="">כל הפועלים</option>' + S.workers.map(w => '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('');
-  f.value = fc;
-}
-$('tClose').addEventListener('click', () => { $('taskForm').classList.add('hide'); S.sel = null; });
-
-async function translate(he, place){
-  if (!sample) return null;
-  const prompt = 'You translate short farm work orders written in Hebrew for field workers in an Israeli citrus orchard and field crops (irrigation heads, main lines, distributor lines, plots).\n' +
-    'Translate the task into Thai and English: plain, short, practical words a farm worker understands. Keep numbers exactly.\n' +
-    'Also give the place name in Thai script (transliterate the Hebrew name, keep digits) and in English letters.\n' +
-    'Return ONLY JSON: {"th":{"task":"...","place":"..."},"en":{"task":"...","place":"..."}}\n\n' +
-    'Place: ' + place + '\nTask: ' + he;
-  const r = await sample.json(prompt);
-  if (!r || !r.th || !r.en || !r.th.task) throw new Error('bad');
-  return r;
-}
-async function translateTask(id, he, place){
-  const ref = db.doc('tasks/' + id);
-  try {
-    const r = await withTimeout(translate(he, place), 60000, 'translate');
-    if (!r) { await ref.update({tr:'none'}); return false; }
-    await ref.update({'text.th':String(r.th.task), 'text.en':String(r.en.task), 'place.th':String(r.th.place||''), 'place.en':String(r.en.place||''), tr:'ok'});
-    return true;
-  } catch(e) {
-    S.trErr = String((e && (e.code || e.message)) || e).slice(0, 120);
-    try { await ref.update({tr:'failed'}); } catch(_) {}
-    return false;
-  }
-}
-$('taskForm').addEventListener('submit', async e => {
+/* ---------- add plot ---------- */
+$('pCrop').addEventListener('change', e => $('pCropOther').classList.toggle('hide', e.target.value !== '__other'));
+$('addForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const it = S.sel, he = $('tText').value.trim(), wid = $('tWorker').value;
-  const w = S.workers.find(x => x.id===wid);
-  if (!db) { $('tMsg').textContent = 'אין חיבור לשמירה.'; return; }
-  if (!it || !he) return;
-  if (!w) { $('tMsg').textContent = 'צריך להוסיף פועל קודם.'; return; }
-  $('tSave').disabled = true; $('tMsg').className = 'msg'; $('tMsg').textContent = 'שומר...';
-  const id = newId();
-  const doc = {area:it.area, itemId:it.id, itemName:it.n, itemKind:it.k, lat:it.a, lng:it.o, text:{he}, place:{he:it.n}, workerId:w.id, workerName:w.name, due:$('tDue').value||'', status:'new', createdAt:Date.now(), tr:'pending'};
+  const name = $('pName').value.trim();
+  const crop = $('pCrop').value === '__other' ? $('pCropOther').value.trim() : $('pCrop').value;
+  if (!name || !crop) { $('addMsg').textContent = 'צריך שם חלקה וגידול.'; return; }
+  if (S.plots.some(p => p.name === name)) { $('addMsg').textContent = 'כבר יש חלקה בשם הזה.'; return; }
+  $('addBtn').disabled = true; $('addMsg').className = 'msg'; $('addMsg').textContent = 'שומר...';
   try {
-    await db.doc('tasks/' + id).set(doc);
-    $('tText').value = ''; $('tDue').value = '';
-    $('tMsg').textContent = 'נשמר. מתרגם לתאילנדית ולאנגלית...';
-    const ok = await translateTask(id, he, it.n);
-    $('tMsg').textContent = ok ? 'המשימה נשלחה ל' + w.name + ' ותורגמה.' : 'המשימה נשלחה ל' + w.name + ', אבל התרגום לא הצליח (' + (S.trErr || '') + '). אפשר לנסות שוב מהרשימה.';
-  } catch(err) {
-    $('tMsg').className = 'msg err'; $('tMsg').textContent = 'השמירה נכשלה. נסה שוב.';
-  }
-  $('tSave').disabled = false;
+    await setDoc(doc(db, 'crops', 'p_' + newId()), {kind:'plot', name, crop, createdAt:Date.now()});
+    $('pName').value = ''; $('addMsg').textContent = 'החלקה ' + name + ' נוספה.'; $('pName').focus();
+  } catch(err) { $('addMsg').className = 'msg err'; $('addMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  $('addBtn').disabled = false;
 });
 
-/* ---------- task bank ---------- */
-function bankHere(){ return S.bank.filter(b => b.area===S.area).sort((a,b) => (a.createdAt||0)-(b.createdAt||0)); }
-function renderBank(){
-  $('bankTitle').textContent = 'בנק משימות · ' + AREAS[S.area];
-  const list = bankHere();
-  $('bankList').innerHTML = list.length ? list.map(b => '<li><span>'+esc(b.text)+'</span><button class="chip small" type="button" data-bdel="'+esc(b.id)+'">מחק</button></li>').join('') : '<li class="msg">אין עדיין משימות בבנק של ' + esc(AREAS[S.area]) + '.</li>';
-  fillBankSelect();
-}
-function fillBankSelect(){
-  const list = bankHere();
-  $('tBank').innerHTML = '<option value="">' + (list.length ? 'בחר משימה מוכנה...' : 'הבנק ריק, אפשר להוסיף למטה') + '</option>' + list.map(b => '<option value="'+esc(b.id)+'">'+esc(b.text)+'</option>').join('');
-}
-$('tBank').addEventListener('change', e => { const b = S.bank.find(x => x.id===e.target.value); if (b) $('tText').value = b.text; e.target.value = ''; });
-$('bankForm').addEventListener('submit', async e => {
-  e.preventDefault(); if (!db) return;
-  const text = $('bankText').value.trim(); if (!text) return;
-  try { await db.doc('bank/' + newId()).set({area:S.area, text, createdAt:Date.now()}); $('bankText').value = ''; $('bankMsg').textContent = ''; }
-  catch(_) { $('bankMsg').textContent = 'השמירה נכשלה.'; }
-});
-$('bankList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-bdel]'); if (!b) return;
-  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'בטוח?'; return; }
-  b.disabled = true; try { await db.doc('bank/' + b.dataset.bdel).delete(); } catch(_) { b.disabled = false; }
-});
-
-/* ---------- crops (field crops only) ---------- */
-const cropList = () => S.cropList || DEFAULT_CROPS;
-async function saveCropList(list, msgEl){
-  if (!db || !S.cropListReady) { msgEl.textContent = 'הרשימה עוד נטענת, נסה שוב בעוד רגע.'; return false; }
-  try { await db.doc('settings/crops').set({list, updatedAt:Date.now()}); msgEl.textContent = ''; return true; }
-  catch(_) { msgEl.textContent = 'השמירה נכשלה.'; return false; }
-}
-function renderCrops(){
-  $('cropSec').classList.toggle('hide', S.area!=='fields');
-  const box = $('cropChips');
-  if (!box.contains(document.activeElement)) box.innerHTML = cropList().map(c => {
-    const n = Object.values(S.crops).filter(x => x===c).length, p = S.periods[c] || {};
-    return '<div class="crow" data-crop="'+esc(c)+'"><span><strong>'+esc(c)+'</strong>'+(n ? ' ('+n+')' : '')+'</span>' +
-      '<input type="date" aria-label="תחילת השקיה" data-pf="from" value="'+esc(p.from||'')+'"><input type="date" aria-label="סוף השקיה" data-pf="to" value="'+esc(p.to||'')+'">' +
-      '<button type="button" class="x" aria-label="הסר גידול" data-cdel="'+esc(c)+'">×</button></div>';
-  }).join('');
-  if (S.sel) fillCropSel();
-}
-function fillCropSel(){
-  const it = S.sel, show = !!(it && it.area==='fields' && it.k==='plot');
-  $('cropBox').classList.toggle('hide', !show);
-  if (!show) return;
-  const cur = S.crops[it.id] || '', list = cropList().slice();
-  if (cur && !list.includes(cur)) list.push(cur);
-  $('cropSel').innerHTML = '<option value="">לא נקבע</option>' + list.map(c => '<option value="'+esc(c)+'">'+esc(c)+'</option>').join('') + '<option value="__new">+ גידול חדש...</option>';
-  $('cropSel').value = cur;
-  $('cropAddRow').classList.add('hide');
-  $('cropHint').textContent = it.t ? 'במפה כתוב: ' + it.t : '';
-}
-async function setCrop(it, crop){
-  if (!db) return;
-  try {
-    if (crop) await db.doc('crops/' + it.id).set({crop, name:it.n, updatedAt:Date.now()});
-    else await db.doc('crops/' + it.id).delete();
-    $('cropHint').textContent = crop ? 'נשמר: ' + it.n + ' · ' + crop : 'הגידול הוסר';
-  } catch(_) { $('cropHint').textContent = 'השמירה נכשלה.'; }
-}
-$('cropSel').addEventListener('change', e => {
-  const v = e.target.value;
-  if (v === '__new') { $('cropAddRow').classList.remove('hide'); $('cropNewInline').focus(); return; }
-  if (S.sel) setCrop(S.sel, v);
-});
-$('cropAddInline').addEventListener('click', async () => {
-  const c = $('cropNewInline').value.trim(); if (!c || !S.sel) return;
-  const list = cropList(); if (!list.includes(c)) { if (!await saveCropList([...list, c], $('cropHint'))) return; }
-  $('cropNewInline').value = ''; await setCrop(S.sel, c);
-});
-$('cropForm').addEventListener('submit', async e => {
+/* ---------- mark checks ---------- */
+$('chkForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const c = $('cropNew').value.trim(), list = cropList(); if (!c) return;
-  if (list.includes(c)) { $('cropMsg').textContent = c + ' כבר ברשימה.'; return; }
-  if (await saveCropList([...list, c], $('cropMsg'))) $('cropNew').value = '';
-});
-$('cropChips').addEventListener('change', async e => {
-  const inp = e.target.closest('[data-pf]'); if (!inp) return;
-  const row = inp.closest('[data-crop]'), c = row.dataset.crop;
-  if (!db || !S.periodsReady) { $('cropMsg').textContent = 'עוד נטען, נסה שוב בעוד רגע.'; return; }
-  const from = row.querySelector('[data-pf=from]').value, to = row.querySelector('[data-pf=to]').value;
-  if (from && to && to < from) { $('cropMsg').textContent = 'תאריך הסיום לפני תאריך ההתחלה.'; return; }
-  const periods = {...S.periods}; periods[c] = {from, to};
-  try { await db.doc('settings/irrigation').set({periods, updatedAt:Date.now()}); $('cropMsg').textContent = 'תקופת ההשקיה של ' + c + ' נשמרה.'; }
-  catch(_) { $('cropMsg').textContent = 'השמירה נכשלה.'; }
-});
-$('cropChips').addEventListener('click', async e => {
-  const b = e.target.closest('[data-cdel]'); if (!b) return;
-  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '?'; b.setAttribute('aria-label','לחץ שוב להסרה'); return; }
-  await saveCropList(cropList().filter(x => x !== b.dataset.cdel), $('cropMsg'));
-});
-
-/* ---------- irrigation checks ---------- */
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
-const daysSince = ds => Math.round((new Date(today()+'T12:00') - new Date(ds+'T12:00')) / 864e5);
-function irrItems(){
-  // a check belongs to a plot: orchard plots are always tracked; field-crops plots only while their crop is inside its irrigation period
-  const t = today();
-  if (S.area === 'orchard') return {list: ITEMS.filter(i => i.area==='orchard' && i.k==='plot' && !i.mark), skipped:''};
-  const plots = ITEMS.filter(i => i.area==='fields' && i.k==='plot');
-  let noCrop = 0, noPeriod = 0, out = 0;
-  const list = plots.filter(i => {
-    const c = S.crops[i.id]; if (!c) { noCrop++; return false; }
-    const p = S.periods[c]; if (!p || !p.from || !p.to) { noPeriod++; return false; }
-    if (t < p.from || t > p.to) { out++; return false; }
-    return true;
-  });
-  const parts = [];
-  if (noPeriod) parts.push(noPeriod + ' חלקות עם גידול שאין לו תקופת השקיה');
-  if (out) parts.push(out + ' חלקות מחוץ לתקופת ההשקיה');
-  if (noCrop) parts.push(noCrop + ' חלקות בלי גידול');
-  return {list, skipped: parts.length ? 'לא במעקב: ' + parts.join(', ') + '.' : ''};
-}
-function lastChecks(){
-  const m = {};
-  for (const c of S.checks) if (c.itemId && c.date && (!m[c.itemId] || c.date > m[c.itemId].date || (c.date===m[c.itemId].date && (c.at||0) > (m[c.itemId].at||0)))) m[c.itemId] = c;
-  return m;
-}
-function renderIrr(){
-  $('irrBtn').setAttribute('aria-pressed', S.irr);
-  $('irrSec').classList.toggle('hide', !S.irr);
-  for (const id of ['bankSec','taskSec','workerSec']) $(id).classList.toggle('hide', S.irr);
-  if (!S.irr) return;
-  if ($('irrList').contains(document.activeElement)) return;
-  $('irrTitle').textContent = 'בדיקות השקיה · ' + AREAS[S.area];
-  const {list, skipped} = irrItems(), last = lastChecks(), t = today();
-  const rows = list.map(i => ({i, c:last[i.id]})).sort((a,b) => (a.c ? a.c.date : '') < (b.c ? b.c.date : '') ? -1 : (a.c ? a.c.date : '') > (b.c ? b.c.date : '') ? 1 : a.i.n.localeCompare(b.i.n, 'he', {numeric:true}));
-  const never = rows.filter(r => !r.c).length, week = rows.filter(r => r.c && daysSince(r.c.date) <= 7).length;
-  $('irrSum').innerHTML = '<span><b>'+rows.length+'</b>במעקב</span><span><b>'+never+'</b>לא נבדקו אף פעם</span><span><b>'+week+'</b>נבדקו בשבוע האחרון</span>';
-  $('irrNote').textContent = S.area==='fields' ? (skipped || '') + (list.length ? '' : ' כדי שחלקה תיכנס למעקב, קבע לה גידול, ולגידול תקופת השקיה שכוללת את היום.') : '';
-  $('irrList').innerHTML = rows.length ? rows.map(({i, c}) => {
-    const d = c ? daysSince(c.date) : null;
-    const col = !c ? 'var(--red)' : d > 14 ? 'var(--red)' : d > 7 ? 'var(--acc)' : '#3d8b3d';
-    const ago = !c ? 'לא נבדק' : d === 0 ? 'נבדק היום' : d === 1 ? 'נבדק אתמול' : 'לפני ' + d + ' ימים';
-    const crop = S.crops[i.id] ? ' · ' + S.crops[i.id] : '';
-    return '<li style="--c:'+col+'"><div class="h"><span class="nm">'+esc(i.n)+esc(crop)+'</span><span class="ago">'+esc(ago)+'</span></div>' +
-      (c ? '<div class="sub">בדיקה אחרונה: '+esc(fmtDate(c.date))+' <button class="chip small" type="button" data-cundo="'+esc(c.id)+'">בטל</button></div>' : '') +
-      '<div class="do"><input type="date" max="'+t+'" value="'+t+'" aria-label="תאריך בדיקה" data-cdate="'+esc(i.id)+'"><button class="btn" type="button" data-check="'+esc(i.id)+'">נבדק</button>' +
-      '<button class="chip small" type="button" data-cmap="'+esc(i.id)+'">במפה</button></div></li>';
-  }).join('') : '<li class="msg">אין כרגע חלקות במעקב.</li>';
-}
-$('irrBtn').addEventListener('click', () => { S.irr = !S.irr; renderIrr(); if (S.irr) $('irrSec').scrollIntoView({behavior:'smooth', block:'start'}); });
-$('irrList').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || !db) return;
-  if (b.dataset.cmap) { const it = BYID[b.dataset.cmap]; if (it) { mapM.setView([it.a, it.o], 18); window.scrollTo({top:0, behavior:'smooth'}); } return; }
-  if (b.dataset.cundo) {
-    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'בטוח?'; return; }
-    b.disabled = true; try { await db.doc('checks/' + b.dataset.cundo).delete(); } catch(_) { b.disabled = false; } return;
-  }
-  if (b.dataset.check) {
-    const it = BYID[b.dataset.check], inp = b.parentNode.querySelector('[data-cdate]');
-    const date = (inp && inp.value) || today(); if (!it) return;
-    b.disabled = true; b.textContent = 'שומר...';
-    try { await db.doc('checks/' + newId()).set({area:it.area, itemId:it.id, itemName:it.n, date, at:Date.now()}); b.blur(); renderIrr(); }
-    catch(_) { b.disabled = false; b.textContent = 'נכשל, נסה שוב'; }
-  }
-});
-
-const fmtDate = d => { if (!d) return ''; const [y,m,dd] = d.split('-'); return dd + '/' + m; };
-const fmtTime = ms => ms ? new Date(ms).toLocaleString('he-IL', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-const ST = {new:'חדשה', started:'בעבודה', done:'בוצעה'};
-function renderTasks(){
-  const list = S.tasks.filter(t => t.area===S.area && (S.filt==='open' ? t.status!=='done' : t.status===S.filt) && (!S.fWorker || t.workerId===S.fWorker))
-    .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-  $('mTasks').innerHTML = list.length ? list.map(t => {
-    const tr = t.tr==='ok' ? '<div class="tr th" lang="th"><b>ไทย:</b> ' + esc(t.text && t.text.th) + '</div>'
-      : t.tr==='pending' && Date.now() - (t.createdAt||0) < 90000 ? '<div class="tr">מתרגם...</div>'
-      : '<div class="tr">לא תורגם · <button class="chip small" data-retry="'+esc(t.id)+'">תרגם שוב</button></div>';
-    const times = [t.startedAt ? 'התחיל ' + fmtTime(t.startedAt) : '', t.doneAt ? 'סיים ' + fmtTime(t.doneAt) : ''].filter(Boolean).join(' · ');
-    return '<li class="task '+esc(t.status)+'"><div class="top"><span class="place">'+esc(t.itemName)+'</span><span class="pill '+esc(t.status)+'">'+esc(ST[t.status]||t.status)+'</span></div>' +
-      '<div class="txt">'+esc(t.text && t.text.he)+'</div>' + tr +
-      '<div class="sub">'+esc(t.workerName)+' · '+esc(AREAS[t.area]||'')+(t.due ? ' · עד '+esc(fmtDate(t.due)) : '')+(times ? ' · '+esc(times) : '')+'</div>' +
-      '<div class="acts"><button class="chip small" data-show="'+esc(t.id)+'">במפה</button><button class="chip small" data-del="'+esc(t.id)+'">מחק</button></div></li>';
-  }).join('') : '<li class="msg">' + (S.loaded || !db ? 'אין משימות כאן.' : 'טוען...') + '</li>';
-}
-document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
-  S.filt = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x===b)); renderTasks();
-}));
-$('fWorker').addEventListener('change', e => { S.fWorker = e.target.value; renderTasks(); });
-$('mTasks').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const t = S.tasks.find(x => x.id === (b.dataset.show || b.dataset.del || b.dataset.retry)); if (!t) return;
-  if (b.dataset.show) { if (t.area!==S.area) setArea(t.area); mapM.setView([t.lat, t.lng], 18); window.scrollTo({top:0, behavior:'smooth'}); }
-  if (b.dataset.del) {
-    if (b.dataset.sure) { b.disabled = true; try { await db.doc('tasks/' + t.id).delete(); } catch(_) { b.disabled = false; } }
-    else { b.dataset.sure = '1'; b.textContent = 'בטוח? לחץ שוב'; }
-  }
-  if (b.dataset.retry) { b.disabled = true; b.textContent = 'מתרגם...'; await translateTask(t.id, t.text.he, t.itemName); }
-});
-
-/* workers */
-function renderWorkers(){
-  $('wList').innerHTML = S.workers.length ? S.workers.map(w => {
-    const n = S.tasks.filter(t => t.workerId===w.id && t.status!=='done').length;
-    const lg = S.logins.find(x => x.workerId===w.id);
-    return '<div class="wrow"><span><strong>'+esc(w.name)+'</strong> · '+esc({th:'ไทย',he:'עברית',en:'English'}[w.lang]||'')+' · קוד '+esc(lg ? lg.code : '?')+' · '+n+' פתוחות</span><button class="chip small" data-wdel="'+esc(w.id)+'">הסר</button></div>';
-  }).join('') : '<p class="msg">עוד אין פועלים. הוסף את הראשון כאן.</p>';
-  if (!S.workers.length && S.loaded) $('wAddBox').open = true;
-  fillWorkerSelect();
-}
-$('wList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-wdel]'); if (!b) return;
-  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'בטוח?'; return; }
-  b.disabled = true; try { const wid = b.dataset.wdel; for (const lg of S.logins.filter(x => x.workerId===wid)) await db.doc('logins/' + lg.id).delete(); await db.doc('workers/' + wid).delete(); } catch(_) { b.disabled = false; }
-});
-$('wForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  if (!db) return;
-  const name = $('wName').value.trim(), code = $('wCode').value.trim();
-  if (!name || !/^\d{4}$/.test(code)) { $('wMsg').textContent = 'צריך שם וקוד של 4 ספרות.'; return; }
+  const date = $('cDate').value, ids = [...document.querySelectorAll('#chkList input:checked')].map(i => i.value);
+  if (!date) { $('chkMsg').textContent = 'צריך תאריך.'; return; }
+  if (date > today()) { $('chkMsg').textContent = 'אי אפשר לסמן תאריך עתידי.'; return; }
+  if (!ids.length) { $('chkMsg').textContent = 'סמן לפחות חלקה אחת.'; return; }
+  $('chkBtn').disabled = true; $('chkMsg').className = 'msg'; $('chkMsg').textContent = 'שומר...';
   try {
-    const wid = newId(); const bt = writeBatch(fdb); bt.set(doc(fdb, 'workers/' + wid), {name, lang:$('wLang').value, createdAt:Date.now()}); bt.set(doc(fdb, 'logins/' + wid + '_' + code), {workerId:wid, code, createdAt:Date.now()}); await bt.commit();
-    $('wName').value = ''; $('wCode').value = ''; $('wMsg').textContent = name + ' נוסף.';
-  } catch(_) { $('wMsg').textContent = 'השמירה נכשלה.'; }
+    const bt = writeBatch(db);
+    for (const id of ids) { const p = S.plots.find(x => x.id === id); bt.set(doc(db, 'checks', newId()), {plotId:id, plotName:p ? p.name : '', date, at:Date.now()}); }
+    await bt.commit();
+    document.querySelectorAll('#chkList input:checked').forEach(i => i.checked = false);
+    $('chkMsg').textContent = (ids.length === 1 ? 'נשמרה בדיקה אחת' : 'נשמרו ' + ids.length + ' בדיקות') + ' מ-' + fmtDate(date) + '.';
+  } catch(err) { $('chkMsg').className = 'msg err'; $('chkMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  $('chkBtn').disabled = false;
 });
 
-/* marking tool */
-function setMode(m){
-  S.mode = m; S.pts = []; tmpM && tmpM.clearLayers();
-  $('mkFinish').classList.toggle('hide', m!=='line');
-  $('mkCancel').classList.toggle('hide', !m);
-  $('mkPoint').setAttribute('aria-pressed', m==='point'); $('mkLine').setAttribute('aria-pressed', m==='line');
-  $('markMsg').textContent = m==='point' ? 'לחץ על המפה בדיוק במקום של הראש או הנקודה.' : m==='line' ? 'לחץ על המפה נקודה אחרי נקודה לאורך הקו, ואז "סיים קו".' : '';
-  $('mapNoteM').textContent = m ? 'מצב סימון' : 'לחץ על חלקה, ראש או קו כדי לתת משימה';
-}
-function onMapClick(e){
-  if (!S.mode) return;
-  const p = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
-  if (S.mode !== 'line') { S.pts = []; tmpM.clearLayers(); }
-  S.pts.push(p);
-  L.circleMarker(p, {radius:6, color:'#fff', weight:2, fillColor:'#f08a1c', fillOpacity:1}).addTo(tmpM);
-  if (S.mode==='line') { if (S.pts.length>1) L.polyline(S.pts.slice(-2), {color:'#f08a1c', weight:4, dashArray:'6 6'}).addTo(tmpM); $('markMsg').textContent = S.pts.length + ' נקודות. המשך ללחוץ או "סיים קו".'; }
-  else openMarkForm();
-}
-function openMarkForm(){
-  $('markForm').classList.remove('hide'); $('taskForm').classList.add('hide');
-  $('mkKind').value = S.mode==='line' ? 'main' : 'head';
-  $('mkName').focus();
-}
-$('mkPoint').addEventListener('click', () => setMode(S.mode==='point' ? null : 'point'));
-$('mkLine').addEventListener('click', () => setMode(S.mode==='line' ? null : 'line'));
-$('mkCancel').addEventListener('click', () => { setMode(null); $('markForm').classList.add('hide'); });
-$('mkFormCancel').addEventListener('click', () => { setMode(null); $('markForm').classList.add('hide'); });
-$('mkFinish').addEventListener('click', () => { if (S.pts.length < 2) { $('markMsg').textContent = 'קו צריך לפחות 2 נקודות.'; return; } openMarkForm(); });
-$('mkGps').addEventListener('click', () => {
-  setMode(null);
-  const fail = () => { $('markMsg').textContent = 'הטלפון לא מסר מיקום. בגרסת הניסיון הזו GPS חסום, אז סמן בלחיצה על המפה ("נקודה על המפה").'; };
-  if (!navigator.geolocation) return fail();
-  $('markMsg').textContent = 'מחפש מיקום GPS...';
-  navigator.geolocation.getCurrentPosition(pos => {
-    S.mode = 'gps'; S.pts = [[+pos.coords.latitude.toFixed(6), +pos.coords.longitude.toFixed(6)]];
-    $('markMsg').textContent = 'נמצא מיקום (דיוק ' + Math.round(pos.coords.accuracy) + ' מ\').';
-    mapM.setView(S.pts[0], 18); L.circleMarker(S.pts[0], {radius:7, color:'#fff', weight:2, fillColor:'#f08a1c', fillOpacity:1}).addTo(tmpM);
-    $('mkCancel').classList.remove('hide'); openMarkForm();
-  }, fail, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
-});
-$('markForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = $('mkName').value.trim(); if (!name || !S.pts.length || !db) return;
-  try {
-    await db.doc('marks/' + newId()).set({area:S.area, name, kind:$('mkKind').value, pts:S.pts, createdAt:Date.now()});
-    $('mkName').value = ''; $('markForm').classList.add('hide'); setMode(null);
-    $('markMsg').textContent = '"' + name + '" נשמר על המפה. לחץ עליו כדי לתת משימה.';
-  } catch(_) { $('markMsg').textContent = 'שמירת הסימון נכשלה.'; }
-});
-$('mkDelete').addEventListener('click', async e => {
-  const it = S.sel; if (!it || !it.mark) return;
-  const b = e.currentTarget;
-  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'בטוח? לחץ שוב'; return; }
-  delete b.dataset.sure; b.textContent = 'מחק סימון';
-  try { await db.doc('marks/' + it.mid).delete(); $('taskForm').classList.add('hide'); S.sel = null; } catch(_) {}
-});
-
-/* ================= WORKER ================= */
-let mapW = null, layerW = null;
-const W = {lang: ls.get('ft-lang') || '', wid: ls.get('ft-worker') || '', pick:'', showDone:false};
-const tw = k => (T[W.lang] || T.th)[k];
-function setLang(l){
-  W.lang = l; ls.set('ft-lang', l);
-  const v = $('vWorker'); v.dir = l==='he' ? 'rtl' : 'ltr'; v.lang = l;
-  renderWorkerView();
-}
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-$('wChangeLang').addEventListener('click', () => { W.lang = ''; renderWorkerView(); });
-$('wOut').addEventListener('click', async () => { if (db && USER) { try { await db.doc('sessions/' + USER.uid).delete(); } catch(_) {} } W.wid = ''; ls.set('ft-worker', null); resub(); });
-$('wNames').addEventListener('click', e => { const b = e.target.closest('[data-wid]'); if (!b) return; W.pick = b.dataset.wid; renderWorkerView(); $('wLoginCode').focus(); });
-$('wLoginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const w = S.workers.find(x => x.id===W.pick), code = $('wLoginCode').value.trim();
-  if (!w || !db || !USER || !/^\d{4}$/.test(code)) { $('wLoginMsg').textContent = tw('bad'); return; }
-  const key = w.id + '_' + code;
-  try {
-    const s = await db.doc('logins/' + key).get();
-    if (!s.exists || s.data().workerId !== w.id) { $('wLoginMsg').textContent = tw('bad'); return; }
-    await db.doc('sessions/' + USER.uid).set({workerId:w.id, key, at:Date.now()});
-    W.wid = w.id; ls.set('ft-worker', w.id); $('wLoginCode').value=''; $('wLoginMsg').textContent=''; resub();
-  } catch(_) { $('wLoginMsg').textContent = tw('bad'); }
-});
-$('wShowDone').addEventListener('change', e => { W.showDone = e.target.checked; renderWorkerView(); });
-
-function renderWorkerView(){
-  if ($('vWorker').classList.contains('hide')) return;
-  const me = S.workers.find(w => w.id===W.wid);
-  $('wLangPick').classList.toggle('hide', !!W.lang);
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===W.lang));
-  if (!W.lang) { $('wLogin').classList.add('hide'); $('wHome').classList.add('hide'); return; }
-  if (W.wid && S.loaded && !me) { W.wid=''; ls.set('ft-worker', null); }
-  const logged = !!(W.wid && me);
-  $('wLogin').classList.toggle('hide', logged); $('wHome').classList.toggle('hide', !logged);
-  if (!logged) {
-    $('wtWho').textContent = tw('pick'); $('wtCode').textContent = tw('code'); $('wtEnter').textContent = tw('enter');
-    $('wNames').innerHTML = S.workers.length ? S.workers.map(w => '<button type="button" data-wid="'+esc(w.id)+'" aria-pressed="'+(w.id===W.pick)+'">'+esc(w.name)+'</button>').join('') : '<p class="msg">' + (S.dbFail ? esc(tw('nodb')) : '…') + '</p>';
-    $('wLoginForm').classList.toggle('hide', !W.pick);
-    return;
-  }
-  $('wHello').textContent = tw('hello') + ', ' + me.name;
-  $('wChangeLang').textContent = tw('lang') + ': ' + ({th:'ไทย',he:'עברית',en:'English'}[W.lang]);
-  $('wOut').textContent = tw('out'); $('wtMine').textContent = tw('mine'); $('wtShowDone').textContent = tw('showDone');
-  const mine = S.tasks.filter(t => t.workerId===me.id && (W.showDone || t.status!=='done'))
-    .sort((a,b) => (a.status==='done') - (b.status==='done') || (a.due||'9') .localeCompare(b.due||'9') || (a.createdAt||0)-(b.createdAt||0));
-  const L2 = W.lang;
-  $('wTasks').innerHTML = mine.length ? mine.map((t,i) => {
-    const txt = (t.text && t.text[L2]) || (t.text && t.text.he) || '';
-    const place = (L2!=='he' && t.place && t.place[L2]) ? t.place[L2] + ' · ' + t.itemName : t.itemName;
-    const missing = L2!=='he' && !(t.text && t.text[L2]);
-    const ll = encodeURIComponent(t.lat + ',' + t.lng);
-    const st = t.status==='new' ? '<button class="btn blue" data-st="started" data-id="'+esc(t.id)+'">'+esc(tw('start'))+'</button>'
-      : t.status==='started' ? '<button class="btn" data-st="done" data-id="'+esc(t.id)+'">'+esc(tw('done'))+'</button>'
-      : '<button class="btn ghost" data-st="started" data-id="'+esc(t.id)+'">'+esc(tw('undo'))+'</button>';
-    return '<li class="task '+esc(t.status)+'"><div class="top"><span class="place">'+(i+1)+'. '+esc(place)+'</span><span class="pill '+esc(t.status)+'">'+esc(tw('st_'+t.status))+'</span></div>' +
-      '<div class="txt" dir="auto">'+esc(txt)+'</div>' + (missing ? '<div class="tr">'+esc(tw('notr'))+'</div>' : '') +
-      (t.due ? '<div class="sub">'+esc(tw('due'))+' '+esc(fmtDate(t.due))+'</div>' : '') +
-      '<div class="acts">' + st +
-      '<a class="btn ghost" style="text-decoration:none;display:flex;align-items:center" href="https://www.google.com/maps/dir/?api=1&destination='+ll+'" target="_blank" rel="noopener">'+esc(tw('gmaps'))+'</a></div></li>';
-  }).join('') : '<li class="msg big">'+esc(tw('none'))+'</li>';
-  drawWorkerMap(mine);
-}
-$('wTasks').addEventListener('click', async e => {
-  const b = e.target.closest('[data-st]'); if (!b || !db) return;
-  b.disabled = true;
-  const patch = {status:b.dataset.st};
-  if (b.dataset.st==='started') patch.startedAt = Date.now(); else patch.doneAt = Date.now();
-  if (b.dataset.st==='started') patch.doneAt = 0;
-  try { await db.doc('tasks/' + b.dataset.id).update(patch); } catch(_) { b.disabled = false; }
-});
-function drawWorkerMap(mine){
-  if (!mapW) {
-    mapW = makeMap($('mapW'));
-    for (const it of ITEMS.filter(i => !i.mark)) drawItem(mapW, it, null, true);
-    layerW = L.layerGroup().addTo(mapW);
-  }
-  mapW.invalidateSize();
-  layerW.clearLayers();
-  mine.forEach((t,i) => {
-    L.marker([t.lat, t.lng], {icon:L.divIcon({className:'', html:'<div class="pin '+esc(t.status)+'"><b>'+(i+1)+'</b></div>', iconSize:[30,30], iconAnchor:[15,34]})}).addTo(layerW);
-  });
-  const key = mine.map(t => t.id).join();
-  if (key !== W.fitKey) {
-    W.fitKey = key;
-    if (mine.length) mapW.fitBounds(boundsOf(mine.map(t => ({a:t.lat, o:t.lng}))).pad(.4), {maxZoom:18});
-    else mapW.fitBounds(areaBounds('orchard'));
-  }
-}
-
-/* ================= routing ================= */
-function route(){
-  const w = location.hash === '#worker';
-  $('vManager').classList.toggle('hide', w); $('vWorker').classList.toggle('hide', !w);
-  $('navM').setAttribute('aria-current', !w); $('navW').setAttribute('aria-current', w);
-  $('title').textContent = w ? 'งาน · משימות' : 'משימות שטח';
-  if (w) { if (W.lang) setLang(W.lang); else renderWorkerView(); }
-  else initManager();
-}
-addEventListener('hashchange', () => { route(); resub(); });
-route();
-renderTasks(); renderWorkers(); renderBank(); renderCrops(); renderIrr();
-startSample();
-if (auth) onAuthStateChanged(auth, u => { USER = u; resub(); }); else resub();
-
-/* ---------- import from the trial version ---------- */
-$('impGo').addEventListener('click', async () => {
-  const f = $('impFile').files[0], msg = $('impMsg');
-  if (!f || !fdb || !USER || USER.isAnonymous) { msg.textContent = 'צריך להתחבר ולבחור קובץ.'; return; }
-  let data; try { data = JSON.parse(await f.text()); } catch(_) { msg.textContent = 'הקובץ לא נקרא.'; return; }
-  const ops = [];
-  const plain = v => JSON.parse(JSON.stringify(v));
-  for (const w of data.workers || []) { const {id, code, ...rest} = w; ops.push(['workers/' + id, rest]); if (code) ops.push(['logins/' + id + '_' + code, {workerId:id, code:String(code), createdAt:Date.now()}]); }
-  for (const c of ['tasks','marks','bank','checks','crops']) for (const x of data[c] || []) { const {id, ...rest} = x; ops.push([c + '/' + id, rest]); }
-  for (const x of data.settings || []) { const {id, ...rest} = x; ops.push(['settings/' + id, rest]); }
-  try {
-    for (let i = 0; i < ops.length; i += 400) { const bt = writeBatch(fdb); for (const [p, v] of ops.slice(i, i + 400)) bt.set(doc(fdb, p), plain(v)); await bt.commit(); }
-    msg.textContent = 'יובאו ' + ops.length + ' רשומות.';
-  } catch(e) { msg.textContent = 'הייבוא נכשל: ' + (e.code || e.message || e); }
+/* ---------- boot ---------- */
+if (!READY) { banner('האתר עוד לא מחובר ל-Firebase: צריך למלא את קובץ ההגדרות config.js.', true); show('home'); }
+else onAuthStateChanged(auth, u => {
+  S.user = u; banner('');
+  $('whoTxt').textContent = (u ? 'מחובר: ' + (u.email || '') : 'לא מחובר') + ' · גרסה ' + APP_VER;
+  $('outBtn').classList.toggle('hide', !u);
+  if (u && !u.isAnonymous) startSubs(); else { stopSubs(); S.plots = []; S.checks = []; }
+  if (u && u.isAnonymous) { signOut(auth); return; }
+  show(S.view); renderHome();
 });
 }
 </script>
