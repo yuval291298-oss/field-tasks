@@ -75,6 +75,12 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 
   <section id="vHome" class="hide">
     <h2>חלקות ובדיקה אחרונה</h2>
+    <div id="seedBox" class="card hide">
+      <div class="nm" id="seedTitle"></div>
+      <div class="sub" id="seedList"></div>
+      <div class="row"><button class="btn" type="button" id="seedBtn"></button></div>
+      <div id="seedMsg" class="msg"></div>
+    </div>
     <ul class="list" id="homeList"></ul>
   </section>
 
@@ -94,12 +100,6 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
       <div class="row"><button class="btn" type="submit" id="addBtn">הוסף</button></div>
       <div id="addMsg" class="msg"></div>
     </form>
-    <div id="seedBox" class="card hide">
-      <div class="nm" id="seedTitle"></div>
-      <div class="sub" id="seedList"></div>
-      <div class="row"><button class="btn ghost" type="button" id="seedBtn"></button></div>
-      <div id="seedMsg" class="msg"></div>
-    </div>
   </section>
 
   <section id="vCheck" class="hide">
@@ -121,7 +121,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-f';
+const APP_VER = '23.12-g';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
