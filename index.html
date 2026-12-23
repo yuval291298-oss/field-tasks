@@ -79,7 +79,7 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 </div>
 <nav id="drawer" class="drawer hide" aria-label="תפריט">
   <button type="button" data-go="home">מסך הבית</button>
-  <button type="button" data-go="add">הוסף חלקה</button>
+  <button type="button" data-go="add">הגדרות</button>
   <button type="button" data-go="check">סמן בדיקות</button>
   <div class="who"><div id="whoTxt"></div><button type="button" id="outBtn" class="hide">יציאה</button></div>
 </nav>
@@ -105,20 +105,23 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
   </section>
 
   <section id="vAdd" class="hide">
-    <h2>הוסף חלקה</h2>
+    <h2>הגדרות</h2>
     <form id="addForm" class="card" autocomplete="off">
+      <div class="nm">הוסף חלקה</div>
       <label for="pName">שם החלקה</label>
       <input id="pName" required maxlength="60">
       <label for="pCrop">גידול</label>
-      <select id="pCrop">
-        <option>תפוח אדמה</option>
-        <option>כותנה</option>
-        <option>בצל</option>
-        <option value="__other">אחר...</option>
-      </select>
-      <input id="pCropOther" class="hide" placeholder="שם הגידול" maxlength="40" style="margin-top:8px">
+      <select id="pCrop"></select>
       <div class="row"><button class="btn" type="submit" id="addBtn">הוסף</button></div>
       <div id="addMsg" class="msg"></div>
+    </form>
+    <form id="cropForm" class="card" autocomplete="off">
+      <div class="nm">הוסף גידול</div>
+      <div class="sub" id="cropNow"></div>
+      <label for="cNew">שם הגידול</label>
+      <input id="cNew" required maxlength="40">
+      <div class="row"><button class="btn" type="submit" id="cropBtn">הוסף גידול</button></div>
+      <div id="cropMsg" class="msg"></div>
     </form>
   </section>
 
@@ -141,7 +144,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-h';
+const APP_VER = '23.12-i';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -160,7 +163,8 @@ if (app) { try { db = initializeFirestore(app, {localCache: persistentLocalCache
 // potato plots from the 2027 crop table (name, dunam). חול ישן is split: south = potato (here), north = wheat.
 const SEED = {title:'חלקות תפוח אדמה מטבלת הגידולים 2027', crop:'תפוח אדמה', plots:[
   ['גורן',100],['חרוב מערב',80],['חול ישן דרומי',90],['דהו מיזרח',125],['אבג מיזרח',60],['בג מרכז',170],['למד',50],['פקאנים',50],['חימסקי מערב',100]]};
-const S = {user:null, plots:[], checks:[], loaded:false, view:'home'};
+const DEFAULT_CROPS = ['תפוח אדמה','כותנה','בצל'];
+const S = {cropList:null, user:null, plots:[], checks:[], loaded:false, view:'home'};
 let unsub = [];
 
 function banner(t, err){ const b = $('banner'); b.textContent = t || ''; b.classList.toggle('hide', !t); b.classList.toggle('err', !!err); }
@@ -198,14 +202,14 @@ function renderHome(){
   $('homeList').innerHTML = list.length ? list.map(p =>
     '<li data-pid="' + esc(p.id) + '" class="' + (p.last === today() ? 'ok' : '') + '"><div><div class="nm">' + esc(p.name) + (p.dup ? '<span class="tag" title="חלקה מפוצלת: החצי השני בגידול אחר">חצי</span>' : '') + '</div><div class="sub">' + esc(p.crop) + (p.dunam ? ' · ' + esc(p.dunam) + ' דונם' : '') + '</div></div>' +
     '<div class="when">' + (p.last ? esc(fmtDate(p.last)) + '<div class="sub">' + esc(agoTxt(daysAgo(p.last))) + '</div>' : '<span class="sub">עוד לא נבדקה</span>') + '</div></li>'
-  ).join('') : '<li class="sub">' + (S.loaded ? 'עוד אין חלקות. פתח את התפריט ⋮ ובחר "הוסף חלקה".' : 'טוען...') + '</li>';
+  ).join('') : '<li class="sub">' + (S.loaded ? 'עוד אין חלקות. פתח את התפריט ⋮ ובחר "הגדרות".' : 'טוען...') + '</li>';
 }
 function renderCheck(){
   const picked = new Set([...document.querySelectorAll('#chkList input:checked')].map(i => i.value));
   const list = [...S.plots].sort((a,b) => a.name.localeCompare(b.name, 'he'));
   $('chkList').innerHTML = list.length ? list.map(p =>
     '<li><label class="chk"><input type="checkbox" value="' + esc(p.id) + '"' + (picked.has(p.id) ? ' checked' : '') + '><span><span class="nm">' + esc(p.name) + '</span>' + (p.dup ? '<span class="tag">חצי</span>' : '') + ' <span class="sub">' + esc(p.crop) + '</span></span></label></li>'
-  ).join('') : '<li class="sub">עוד אין חלקות. קודם הוסף חלקה.</li>';
+  ).join('') : '<li class="sub">עוד אין חלקות. קודם הוסף חלקה בהגדרות.</li>';
 }
 function seedMissing(){ return SEED.plots.filter(([n]) => !S.plots.some(p => p.name === n)); }
 function renderSeed(){
@@ -263,8 +267,13 @@ function startSubs(){
   unsub.push(onSnapshot(collection(db, 'crops'), s => {
     S.plots = s.docs.map(d => ({id:d.id, ...d.data()})).filter(p => p.kind === 'plot' && p.name);
     if (!s.metadata.fromCache) S.loaded = true;
-    renderHome(); renderSeed(); if (S.view === 'check') renderCheck();
+    renderHome(); renderSeed(); renderCrops(); if (S.view === 'check') renderCheck();
   }, fail));
+  unsub.push(onSnapshot(doc(db, 'settings', 'croplist'), s => {
+    const v = s.exists() ? s.data() : null;
+    S.cropList = v && Array.isArray(v.list) ? v.list.map(String) : null;
+    renderCrops();
+  }, () => {}));
   unsub.push(onSnapshot(collection(db, 'checks'), s => {
     S.checks = s.docs.map(d => ({id:d.id, ...d.data()}));
     renderHome();
@@ -279,12 +288,34 @@ $('inBtn').addEventListener('click', async () => {
 });
 $('outBtn').addEventListener('click', () => { openMenu(false); signOut(auth); });
 
+/* ---------- crops ---------- */
+function crops(){
+  const list = [...(S.cropList || DEFAULT_CROPS)];
+  for (const p of S.plots) if (p.crop && !list.includes(p.crop)) list.push(p.crop);
+  return list;
+}
+function renderCrops(){
+  const list = crops(), cur = $('pCrop').value;
+  $('pCrop').innerHTML = list.map(c => '<option>' + esc(c) + '</option>').join('');
+  if (list.includes(cur)) $('pCrop').value = cur;
+  $('cropNow').textContent = 'הגידולים ברשימה: ' + list.join(', ');
+}
+$('cropForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const c = $('cNew').value.trim(), list = crops();
+  if (!c) return;
+  if (list.includes(c)) { $('cropMsg').textContent = 'הגידול ' + c + ' כבר ברשימה.'; return; }
+  $('cropBtn').disabled = true; $('cropMsg').className = 'msg'; $('cropMsg').textContent = 'שומר...';
+  try { await setDoc(doc(db, 'settings', 'croplist'), {list:[...list, c], updatedAt:Date.now()}); $('cNew').value = ''; $('cropMsg').textContent = 'הגידול ' + c + ' נוסף.'; }
+  catch(err) { $('cropMsg').className = 'msg err'; $('cropMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  $('cropBtn').disabled = false;
+});
+
 /* ---------- add plot ---------- */
-$('pCrop').addEventListener('change', e => $('pCropOther').classList.toggle('hide', e.target.value !== '__other'));
 $('addForm').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('pName').value.trim();
-  const crop = $('pCrop').value === '__other' ? $('pCropOther').value.trim() : $('pCrop').value;
+  const crop = $('pCrop').value;
   if (!name || !crop) { $('addMsg').textContent = 'צריך שם חלקה וגידול.'; return; }
   if (S.plots.some(p => p.name === name)) { $('addMsg').textContent = 'כבר יש חלקה בשם הזה.'; return; }
   $('addBtn').disabled = true; $('addMsg').className = 'msg'; $('addMsg').textContent = 'שומר...';
