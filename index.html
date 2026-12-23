@@ -143,9 +143,9 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
       <input id="cNew" required maxlength="40">
       <label for="cDays">כל כמה ימים צריך לבדוק</label>
       <input id="cDays" type="number" inputmode="numeric" min="1" step="1" placeholder="למשל 7">
-      <label for="cGreen">כמה ימים ירוק אחרי בדיקה</label>
+      <label for="cGreen">ימי שקט <span class="sub">(ירוק)</span></label>
       <input id="cGreen" type="number" inputmode="numeric" min="0" step="1" placeholder="למשל 3">
-      <label for="cYellow">כמה ימים צהוב אחרי הירוק (ואז אדום)</label>
+      <label for="cYellow">לך לבדוק <span class="sub">(צהוב, ואחריו אדום)</span></label>
       <input id="cYellow" type="number" inputmode="numeric" min="0" step="1" placeholder="למשל 3">
       <div class="row"><button class="btn" type="submit" id="cropBtn">הוסף גידול</button></div>
       <div id="cropMsg" class="msg"></div>
@@ -172,7 +172,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-n';
+const APP_VER = '23.12-o';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -376,7 +376,7 @@ $('cropForm').addEventListener('submit', async e => {
     bt.set(doc(db, 'settings', 'croplist'), {list: old ? list.map(x => x === old ? c : x) : [...list, c], every, green, yellow, updatedAt:Date.now()});
     if (old && old !== c) for (const p of S.plots.filter(p => p.crop === old)) bt.update(doc(db, 'crops', p.id), {crop:c});
     await bt.commit();
-    $('cropMsg').textContent = (old ? (old === c ? 'הגידול ' + c + ' עודכן' : 'הגידול ' + old + ' שונה ל-' + c) : 'הגידול ' + c + ' נוסף') + (days ? ', בדיקה כל ' + days + ' ימים' : '') + (gD != null || yD != null ? ', ' + (gD || 0) + ' ימים ירוק ו-' + (yD || 0) + ' ימים צהוב.' : '.');
+    $('cropMsg').textContent = (old ? (old === c ? 'הגידול ' + c + ' עודכן' : 'הגידול ' + old + ' שונה ל-' + c) : 'הגידול ' + c + ' נוסף') + (days ? ', בדיקה כל ' + days + ' ימים' : '') + (gD != null || yD != null ? ', ' + (gD || 0) + ' ימי שקט ו-' + (yD || 0) + ' ימי לך לבדוק.' : '.');
     $('cNew').value = ''; $('cPick').value = ''; $('cDays').value = ''; $('cGreen').value = ''; $('cYellow').value = '';
   } catch(err) { $('cropMsg').className = 'msg err'; $('cropMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('cropBtn').disabled = false;
