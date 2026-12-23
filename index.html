@@ -37,7 +37,7 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 .chk{display:flex;align-items:center;gap:12px;cursor:pointer}
 .chk input{width:24px;height:24px;min-height:0;flex:none}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9}
-.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(280px,80vw);background:#fff;z-index:10;padding:16px;box-shadow:0 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(280px,80vw);background:#fff;z-index:10;padding:16px;box-shadow:0 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px}
 .drawer button{background:none;border:0;text-align:start;font:inherit;font-size:18px;padding:14px 10px;border-radius:10px;min-height:52px;cursor:pointer;color:var(--ink)}
 .drawer button[aria-current="true"]{background:#e6efe4;font-weight:800;color:var(--acc)}
 .drawer .who{margin-top:auto;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
@@ -114,7 +114,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-b';
+const APP_VER = '23.12-c';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -238,7 +238,7 @@ $('chkForm').addEventListener('submit', async e => {
 if (!READY) { banner('האתר עוד לא מחובר ל-Firebase: צריך למלא את קובץ ההגדרות config.js.', true); show('home'); }
 else onAuthStateChanged(auth, u => {
   S.user = u; banner('');
-  $('whoTxt').textContent = (u ? 'מחובר: ' + (u.email || '') : 'לא מחובר') + ' · גרסה ' + APP_VER;
+  $('whoTxt').innerHTML = esc(u ? 'מחובר: ' + (u.email || '') : 'לא מחובר') + ' · גרסה <bdi>' + esc(APP_VER) + '</bdi>';
   $('outBtn').classList.toggle('hide', !u);
   if (u && !u.isAnonymous) startSubs(); else { stopSubs(); S.plots = []; S.checks = []; }
   if (u && u.isAnonymous) { signOut(auth); return; }
