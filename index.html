@@ -172,7 +172,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-o';
+const APP_VER = '23.12-p';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -354,6 +354,12 @@ function renderCrops(){
   $('cPick').innerHTML = '<option value="">בחר גידול...</option>' + list.map(c => '<option>' + esc(c) + '</option>').join('');
   if (list.includes(cp)) $('cPick').value = cp;
 }
+// typing the check interval fills ימי שקט (rounded up) and לך לבדוק (the rest); both stay editable
+$('cDays').addEventListener('input', () => {
+  const n = Math.round(Number(String($('cDays').value).trim()));
+  if (!(n >= 1)) return;
+  $('cGreen').value = Math.ceil(n / 2); $('cYellow').value = Math.floor(n / 2);
+});
 $('cPick').addEventListener('change', e => { $('cNew').value = e.target.value; $('cDays').value = S.cropEvery[e.target.value] || ''; $('cGreen').value = S.cropGreen[e.target.value] ?? ''; $('cYellow').value = S.cropYellow[e.target.value] ?? ''; $('cropMsg').textContent = ''; });
 $('cropForm').addEventListener('submit', async e => {
   e.preventDefault();
