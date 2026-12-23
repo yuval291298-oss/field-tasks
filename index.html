@@ -50,6 +50,11 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 #homeList li[data-pid]{cursor:pointer}
 #homeList li.ok{background:#e3f4df;border-color:#9fd18f}
 #homeList li.ok .when{color:#1f6b2c}
+#homeList li.warn{background:#fff6d6;border-color:#f0d36b}
+#homeList li.warn .when{color:#8a6a00}
+#homeList li.late{background:#fde4e1;border-color:#f0a59c}
+#homeList li.late .when{color:#b3261e}
+.logo{cursor:pointer}
 .sheet{position:fixed;inset-inline:0;bottom:0;z-index:12;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18);max-width:720px;margin:0 auto}
 .sheet .nm{margin-bottom:12px}
 .sheet .acts{display:grid;gap:8px}
@@ -62,7 +67,7 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
 </head>
 <body>
 <header>
-  <div class="brand"><img src="logo.png" alt="חקלאות יד מרדכי" class="logo"><h1 id="title">בדיקות השקיה</h1></div>
+  <div class="brand"><img src="logo.png" alt="חקלאות יד מרדכי, למסך הבית" class="logo" id="logoBtn" role="button" tabindex="0"><h1 id="title">בדיקות השקיה</h1></div>
   <button class="dots" id="menuBtn" type="button" aria-label="תפריט" aria-expanded="false">⋮</button>
 </header>
 <div id="banner" class="banner hide"></div>
@@ -73,6 +78,8 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
   <div class="nm" id="shName"></div>
   <div class="acts">
     <button class="btn" type="button" id="shDone">בוצע בדיקה</button>
+    <button class="btn ghost" type="button" id="shIrr">תחילת השקיה</button>
+    <div id="shIrrBox" class="row hide"><input type="date" id="shIrrDate" style="flex:1"><button class="btn" type="button" id="shIrrSave">שמור</button></div>
     <button class="btn ghost" type="button" id="shEdit">עריכה</button>
     <button class="btn danger" type="button" id="shDel">מחיקה</button>
     <button class="btn ghost" type="button" id="shClose">סגור</button>
@@ -120,6 +127,8 @@ input,select{width:100%;font:inherit;padding:11px;border:1px solid var(--line);b
       <select id="pCrop"></select>
       <label for="pDunam">דונם (לא חובה)</label>
       <input id="pDunam" type="number" inputmode="numeric" min="0" step="1">
+      <label for="pIrr">תחילת השקיה (לא חובה)</label>
+      <input id="pIrr" type="date">
       <div class="row"><button class="btn" type="submit" id="addBtn">הוסף</button></div>
       <div id="addMsg" class="msg"></div>
     </form>
@@ -159,7 +168,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, Googl
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import CFG from './config.js';
 {
-const APP_VER = '23.12-l';
+const APP_VER = '23.12-m';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -188,6 +197,8 @@ function banner(t, err){ const b = $('banner'); b.textContent = t || ''; b.class
 function openMenu(o){ $('drawer').classList.toggle('hide', !o); $('scrim').classList.toggle('hide', !o); $('menuBtn').setAttribute('aria-expanded', o); }
 $('menuBtn').addEventListener('click', () => openMenu($('drawer').classList.contains('hide')));
 $('scrim').addEventListener('click', () => openMenu(false));
+$('logoBtn').addEventListener('click', () => { openMenu(false); show('home'); });
+$('logoBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show('home'); } });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { show(b.dataset.go); openMenu(false); }));
 addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false); });
 
@@ -210,12 +221,20 @@ function lastByPlot(){
   for (const c of S.checks) if (c.plotId && c.date && (!m[c.plotId] || c.date > m[c.plotId])) m[c.plotId] = c.date;
   return m;
 }
+// white = never checked; green after a check; yellow from 50% of the crop's interval; red from 100%.
+// A crop with no interval set stays green only on the day of the check.
+function stateOf(p){
+  if (!p.last) return '';
+  const d = daysAgo(p.last), n = Number(S.cropEvery[p.crop]) || 0;
+  if (!n) return d <= 0 ? 'ok' : '';
+  return d >= n ? 'late' : d >= n / 2 ? 'warn' : 'ok';
+}
 function renderHome(){
   const last = lastByPlot();
   const list = S.plots.map(p => ({...p, last:last[p.id] || ''}))
     .sort((a,b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || a.last.localeCompare(b.last) || a.name.localeCompare(b.name, 'he'));
   $('homeList').innerHTML = list.length ? list.map(p =>
-    '<li data-pid="' + esc(p.id) + '" class="' + (p.last === today() ? 'ok' : '') + '"><div><div class="nm">' + esc(p.name) + (p.dup ? '<span class="tag" title="חלקה מפוצלת: החצי השני בגידול אחר">חצי</span>' : '') + '</div><div class="sub">' + esc(p.crop) + (p.dunam ? ' · ' + esc(p.dunam) + ' דונם' : '') + '</div></div>' +
+    '<li data-pid="' + esc(p.id) + '" class="' + stateOf(p) + '"><div><div class="nm">' + esc(p.name) + (p.dup ? '<span class="tag" title="חלקה מפוצלת: החצי השני בגידול אחר">חצי</span>' : '') + '</div><div class="sub">' + esc(p.crop) + (p.dunam ? ' · ' + esc(p.dunam) + ' דונם' : '') + (p.irrStart ? ' · תחילת השקיה ' + esc(fmtDate(p.irrStart)) : '') + '</div></div>' +
     '<div class="when">' + (p.last ? esc(fmtDate(p.last)) + '<div class="sub">' + esc(agoTxt(daysAgo(p.last))) + '</div>' : '<span class="sub">עוד לא נבדקה</span>') + '</div></li>'
   ).join('') : '<li class="sub">' + (S.loaded ? 'עוד אין חלקות. פתח את התפריט ⋮ ובחר "הגדרות".' : 'טוען...') + '</li>';
 }
@@ -251,6 +270,7 @@ function openSheet(pid){
   const p = S.plots.find(x => x.id === pid); if (!p) return;
   SHEET = pid;
   $('shName').textContent = p.name + ' · ' + p.crop;
+  $('shIrrBox').classList.add('hide'); $('shIrr').textContent = 'תחילת השקיה' + (p.irrStart ? ': ' + fmtDate(p.irrStart) : '');
   $('shDel').textContent = 'מחיקה'; delete $('shDel').dataset.sure; $('shMsg').className = 'msg'; $('shMsg').textContent = '';
   $('sheet').classList.remove('hide'); $('sheetScrim').classList.remove('hide');
 }
@@ -259,6 +279,15 @@ $('homeList').addEventListener('click', e => { const li = e.target.closest && e.
 $('sheetScrim').addEventListener('click', closeSheet);
 $('shClose').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape' && SHEET) closeSheet(); });
+$('shIrr').addEventListener('click', () => { const p = S.plots.find(x => x.id === SHEET); if (!p) return; $('shIrrDate').value = p.irrStart || today(); $('shIrrBox').classList.remove('hide'); });
+$('shIrrSave').addEventListener('click', async () => {
+  const p = S.plots.find(x => x.id === SHEET), d = $('shIrrDate').value; if (!p || !db) return;
+  if (!d) { $('shMsg').textContent = 'צריך תאריך.'; return; }
+  $('shIrrSave').disabled = true;
+  try { await updateDoc(doc(db, 'crops', p.id), {irrStart:d}); closeSheet(); }
+  catch(err) { $('shMsg').className = 'msg err'; $('shMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
+  $('shIrrSave').disabled = false;
+});
 $('shEdit').addEventListener('click', () => { const id = SHEET; closeSheet(); show('add'); setPlotMode('edit'); pickPlot(id); });
 $('shDone').addEventListener('click', async () => {
   const p = S.plots.find(x => x.id === SHEET); if (!p || !db) return;
@@ -288,7 +317,7 @@ function startSubs(){
     const v = s.exists() ? s.data() : null;
     S.cropList = v && Array.isArray(v.list) ? v.list.map(String) : null;
     S.cropEvery = v && v.every && typeof v.every === 'object' ? v.every : {};
-    renderCrops();
+    renderCrops(); renderHome();
   }, () => {}));
   unsub.push(onSnapshot(collection(db, 'checks'), s => {
     S.checks = s.docs.map(d => ({id:d.id, ...d.data()}));
@@ -364,7 +393,7 @@ function renderPick(){
 function pickPlot(id){
   const p = S.plots.find(x => x.id === id);
   $('pPick').value = p ? id : '';
-  $('pName').value = p ? p.name : ''; $('pDunam').value = p && p.dunam ? p.dunam : '';
+  $('pName').value = p ? p.name : ''; $('pDunam').value = p && p.dunam ? p.dunam : ''; $('pIrr').value = p && p.irrStart ? p.irrStart : '';
   if (p) { renderCrops(); $('pCrop').value = p.crop; }
   $('addMsg').textContent = '';
 }
@@ -375,19 +404,19 @@ $('addForm').addEventListener('submit', async e => {
   if (editing && !id) { $('addMsg').textContent = 'בחר חלקה לעריכה.'; return; }
   if (!name || !crop) { $('addMsg').textContent = 'צריך שם חלקה וגידול.'; return; }
   if (S.plots.some(p => p.name === name && p.id !== id)) { $('addMsg').textContent = 'כבר יש חלקה בשם הזה.'; return; }
-  const dunam = dn === '' ? null : Number(dn);
+  const dunam = dn === '' ? null : Number(dn), irrStart = $('pIrr').value || null;
   $('addBtn').disabled = true; $('addMsg').className = 'msg'; $('addMsg').textContent = 'שומר...';
   try {
     if (id) {
       const bt = writeBatch(db);
-      bt.update(doc(db, 'crops', id), {name, crop, dunam});
+      bt.update(doc(db, 'crops', id), {name, crop, dunam, irrStart});
       for (const c of S.checks.filter(c => c.plotId === id && c.plotName !== name)) bt.update(doc(db, 'checks', c.id), {plotName:name});
       await bt.commit();
       $('addMsg').textContent = 'החלקה ' + name + ' עודכנה.';
     } else {
-      const v = {kind:'plot', name, crop, createdAt:Date.now()}; if (dunam != null) v.dunam = dunam;
+      const v = {kind:'plot', name, crop, createdAt:Date.now()}; if (dunam != null) v.dunam = dunam; if (irrStart) v.irrStart = irrStart;
       await setDoc(doc(db, 'crops', 'p_' + newId()), v);
-      $('pName').value = ''; $('pDunam').value = ''; $('addMsg').textContent = 'החלקה ' + name + ' נוספה.'; $('pName').focus();
+      $('pName').value = ''; $('pDunam').value = ''; $('pIrr').value = ''; $('addMsg').textContent = 'החלקה ' + name + ' נוספה.'; $('pName').focus();
     }
   } catch(err) { $('addMsg').className = 'msg err'; $('addMsg').textContent = 'השמירה נכשלה. נסה שוב.'; }
   $('addBtn').disabled = false;
